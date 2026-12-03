@@ -6,6 +6,7 @@ import {
 } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 import { logApiCall } from "@/lib/api-call-log";
+import { isDepartedEmployee } from "@/lib/employee-employment-status";
 
 export async function POST(req: Request) {
   const startedAt = Date.now();
@@ -64,6 +65,7 @@ export async function POST(req: Request) {
       fullName: true,
       phone: true,
       password: true,
+      employmentStatusOption: { select: { value: true } },
       roles: {
         select: {
           role: {
@@ -99,6 +101,20 @@ export async function POST(req: Request) {
       startedAt,
     });
     return new Response("密码不正确", { status: 401 });
+  }
+
+  if (isDepartedEmployee(employee)) {
+    await logApiCall({
+      req,
+      path: "/api/auth/login",
+      method: "POST",
+      statusCode: 403,
+      requestBody: body,
+      employeeId: employee.id,
+      errorMessage: "该账号已离职，无法登录",
+      startedAt,
+    });
+    return new Response("该账号已离职，无法登录", { status: 403 });
   }
 
   const response = NextResponse.json({

@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { AUTH_SESSION_COOKIE, decodeAuthSession } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
+import { isDepartedEmployee } from "@/lib/employee-employment-status";
 import {
   canManageCrmResourcesByRoles,
   canManageLeaveRecordsByRoles,
@@ -24,6 +25,7 @@ export const requireAuthenticatedEmployee = async () => {
     where: { id: session.employeeId },
     select: {
       id: true,
+      employmentStatusOption: { select: { value: true } },
       roles: {
         select: {
           role: {
@@ -36,7 +38,7 @@ export const requireAuthenticatedEmployee = async () => {
     },
   });
 
-  if (!employee) {
+  if (!employee || isDepartedEmployee(employee)) {
     return { response: new Response("Unauthorized", { status: 401 }) };
   }
 
