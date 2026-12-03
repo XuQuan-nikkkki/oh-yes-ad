@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { employeeCompensationResponse } from "@/lib/employee-compensation-response";
 import { sanitizeRequestBody } from "@/lib/sanitize-request-body";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { NextRequest } from "next/server";
@@ -362,7 +363,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     });
   });
 
-  return Response.json(
+  return employeeCompensationResponse(
     serializeProjectInitiationPayload(
       projectId,
       serializeInitiation(created as Record<string, unknown> as never),
@@ -399,7 +400,7 @@ export async function DELETE(_req: NextRequest, context: RouteContext) {
     });
   });
 
-  return Response.json(
+  return employeeCompensationResponse(
     serializeProjectInitiationPayload(
       projectId,
       latestInitiationAfterDelete

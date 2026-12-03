@@ -6,6 +6,8 @@ import { cookies } from "next/headers";
 import { AUTH_SESSION_COOKIE, decodeAuthSession } from "@/lib/auth-session";
 import { prisma as sharedPrisma } from "@/lib/prisma";
 import { extractRoleCodes } from "@/lib/role-permissions";
+import { requireAuthenticatedEmployee } from "@/lib/api-permissions";
+import { canViewEmployeeCompensation, hideEmployeeCompensation } from "@/lib/employee-compensation-permissions";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
@@ -152,6 +154,8 @@ const requireEmployeeOptionWritePermission = async () => {
 };
 
 export async function GET(_req: Request, context: RouteContext) {
+  const { employee: viewer, response } = await requireAuthenticatedEmployee();
+  if (response) return response;
   const { id } = await context.params;
 
   if (!id) {
@@ -339,12 +343,15 @@ export async function GET(_req: Request, context: RouteContext) {
     return new Response("Not Found", { status: 404 });
   }
 
-  return Response.json(serializeEmployee(employee));
+  const result = serializeEmployee(employee);
+  return Response.json(canViewEmployeeCompensation(viewer) ? result : hideEmployeeCompensation(result));
 }
 
 export async function PATCH(req: Request, context: RouteContext) {
   const denied = await requireEmployeeOptionWritePermission();
   if (denied) return denied;
+  const { employee: viewer, response } = await requireAuthenticatedEmployee();
+  if (response) return response;
 
   const { id } = await context.params;
   if (!id) {
@@ -543,5 +550,6 @@ export async function PATCH(req: Request, context: RouteContext) {
     },
   });
 
-  return Response.json(serializeEmployee(employee));
+  const result = serializeEmployee(employee);
+  return Response.json(canViewEmployeeCompensation(viewer) ? result : hideEmployeeCompensation(result));
 }

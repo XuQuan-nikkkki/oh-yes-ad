@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { employeeCompensationResponse } from "@/lib/employee-compensation-response";
 import { sanitizeRequestBody } from "@/lib/sanitize-request-body";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { NextRequest } from "next/server";
@@ -410,7 +411,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
     return createdInitiation;
   });
 
-  return Response.json(
+  return employeeCompensationResponse(
     serializeProjectInitiationPayload(
       projectId,
       serializeInitiation(created as Record<string, unknown> as never),

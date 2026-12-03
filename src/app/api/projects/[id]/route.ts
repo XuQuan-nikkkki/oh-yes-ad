@@ -3,7 +3,9 @@ import { prisma } from "@/lib/prisma";
 import {
   requireFinanceOrAdminPermission,
   requireProjectWritePermission,
+  requireAuthenticatedEmployee,
 } from "@/lib/api-permissions";
+import { canViewEmployeeCompensation, hideEmployeeCompensation } from "@/lib/employee-compensation-permissions";
 import { DEFAULT_COLOR } from "@/lib/constants";
 import { getProjectOutsourceTotal } from "@/lib/project-outsource";
 import { computeInitiationEstimatedAgencyFee } from "@/lib/prisma/project-initiation";
@@ -877,6 +879,8 @@ const projectDetailInclude = {
 } as const;
 
 export async function GET(req: Request) {
+  const { employee: viewer, response } = await requireAuthenticatedEmployee();
+  if (response) return response;
   const { pathname } = new URL(req.url);
   const id = pathname.split("/").pop();
 
@@ -893,7 +897,8 @@ export async function GET(req: Request) {
     return new Response("Not Found", { status: 404 });
   }
 
-  return Response.json(serializeProject(project as ProjectPayload));
+  const result = serializeProject(project as ProjectPayload);
+  return Response.json(canViewEmployeeCompensation(viewer) ? result : hideEmployeeCompensation(result));
 }
 
 export async function PATCH(req: Request) {

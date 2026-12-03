@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { AUTH_SESSION_COOKIE, decodeAuthSession } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 import { isDepartedEmployee } from "@/lib/employee-employment-status";
+import { isStaffOnly } from "@/lib/employee-compensation-permissions";
 import {
   canManageCrmResourcesByRoles,
   canManageLeaveRecordsByRoles,
@@ -43,6 +44,14 @@ export const requireAuthenticatedEmployee = async () => {
   }
 
   return { employee, session, response: null };
+};
+
+export const requireNonStaffPermission = async () => {
+  const { employee, response } = await requireAuthenticatedEmployee();
+  if (response) return response;
+  return isStaffOnly(employee)
+    ? new Response("Forbidden", { status: 403 })
+    : null;
 };
 
 export const requireCrmWritePermission = async () => {

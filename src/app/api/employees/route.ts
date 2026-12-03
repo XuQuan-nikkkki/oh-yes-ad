@@ -3,6 +3,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 
 import { sanitizeRequestBody } from "@/lib/sanitize-request-body";
 import { DEFAULT_COLOR } from "@/lib/constants";
+import { requireAuthenticatedEmployee } from "@/lib/api-permissions";
+import { canViewEmployeeCompensation, hideEmployeeCompensation, isStaffOnly } from "@/lib/employee-compensation-permissions";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
@@ -217,6 +219,8 @@ const toNullableDate = (value: unknown) => {
 };
 
 export async function GET(req: Request) {
+  const { employee: viewer, response } = await requireAuthenticatedEmployee();
+  if (response) return response;
   const { searchParams } = new URL(req.url);
   const list = searchParams.get("list");
 
@@ -226,10 +230,16 @@ export async function GET(req: Request) {
     select,
     orderBy: { name: "asc" },
   });
-  return Response.json(employees.map((employee) => serializeEmployee(employee)));
+  const result = employees.map((employee) => serializeEmployee(employee));
+  return Response.json(canViewEmployeeCompensation(viewer) ? result : hideEmployeeCompensation(result));
 }
 
 export async function POST(req: Request) {
+  const { employee: viewer, response } = await requireAuthenticatedEmployee();
+  if (response) return response;
+  if (isStaffOnly(viewer)) {
+    return new Response("Forbidden", { status: 403 });
+  }
   const body = await sanitizeRequestBody(req);
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
   if (!phone) {
@@ -292,7 +302,8 @@ export async function POST(req: Request) {
       select: employeePublicSelect,
     });
 
-    return Response.json(serializeEmployee(employee));
+    const result = serializeEmployee(employee);
+    return Response.json(canViewEmployeeCompensation(viewer) ? result : hideEmployeeCompensation(result));
   } catch (error: unknown) {
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
       return new Response("Phone already exists", { status: 400 });
@@ -302,6 +313,11 @@ export async function POST(req: Request) {
 }
 
 export async function PUT(req: Request) {
+  const { employee: viewer, response } = await requireAuthenticatedEmployee();
+  if (response) return response;
+  if (isStaffOnly(viewer)) {
+    return new Response("Forbidden", { status: 403 });
+  }
   const body = await sanitizeRequestBody(req);
   const staffRoleId = await ensureStaffRoleId();
   const has = (key: string) => Object.prototype.hasOwnProperty.call(body, key);
@@ -419,7 +435,8 @@ export async function PUT(req: Request) {
       select: employeePublicSelect,
     });
 
-    return Response.json(serializeEmployee(employee));
+    const result = serializeEmployee(employee);
+    return Response.json(canViewEmployeeCompensation(viewer) ? result : hideEmployeeCompensation(result));
   } catch (error: unknown) {
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
       return new Response("Phone already exists", { status: 400 });
@@ -429,6 +446,11 @@ export async function PUT(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const { employee: viewer, response } = await requireAuthenticatedEmployee();
+  if (response) return response;
+  if (isStaffOnly(viewer)) {
+    return new Response("Forbidden", { status: 403 });
+  }
   const body = await sanitizeRequestBody(req);
 
   await prisma.employee.delete({
