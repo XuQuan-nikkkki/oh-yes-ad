@@ -18,6 +18,7 @@ import {
 } from "@/lib/project-outsource";
 import { computeInitiationEstimatedAgencyFee } from "@/lib/prisma/project-initiation";
 import { getNumericSystemSettings } from "@/lib/system-settings.server";
+import { sumRentCostSnapshots } from "@/lib/project-cost-totals";
 import { parseRequestedExecutionCostItems } from "@/lib/project-estimation-execution-cost";
 
 const adapter = new PrismaPg({
@@ -169,6 +170,7 @@ const serializeInitiation = (
   } & Record<string, unknown>,
 ) => ({
   ...initiation,
+  totalRentCost: sumRentCostSnapshots(initiation.members),
   type: "baseline",
   contractAmount: toSerializableNumber(initiation.contractAmount),
   estimatedAgencyFee: computeInitiationEstimatedAgencyFee(initiation),

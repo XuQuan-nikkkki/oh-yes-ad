@@ -237,7 +237,7 @@ const ProjectPricingStrategyModal = ({
   );
 
   const estimatedCostByMembers = useMemo(() => {
-    const totalLaborCost = (estimation?.members ?? []).reduce(
+    const totalLaborCost = estimation?.totalLaborCost ?? (estimation?.members ?? []).reduce(
       (sum, member) =>
         sum +
         (typeof member.laborCostSnapshot === "number"
@@ -245,7 +245,7 @@ const ProjectPricingStrategyModal = ({
           : 0),
       0,
     );
-    const totalRentCost = (estimation?.members ?? []).reduce(
+    const totalRentCost = estimation?.totalRentCost ?? (estimation?.members ?? []).reduce(
       (sum, member) =>
         sum +
         (typeof member.rentCostSnapshot === "number"
@@ -258,7 +258,7 @@ const ProjectPricingStrategyModal = ({
       totalLaborCost: roundMoney(totalLaborCost),
       totalRentCost: roundMoney(totalRentCost),
     };
-  }, [estimation?.members]);
+  }, [estimation?.members, estimation?.totalLaborCost, estimation?.totalRentCost]);
 
   const initialCostItems = useMemo<PricingCostItemFormRow[]>(() => {
     const estimationOptions = (estimation?.executionCostTypes ?? []).filter(

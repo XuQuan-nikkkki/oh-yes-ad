@@ -281,7 +281,7 @@ const ProjectFinancialStructureModal = ({
   const estimatedLaborCost = useMemo(
     () =>
       roundMoney(
-        (estimation?.members ?? []).reduce(
+        estimation?.totalLaborCost ?? (estimation?.members ?? []).reduce(
           (sum, member) =>
             sum +
             (typeof member.laborCostSnapshot === "number"
@@ -290,7 +290,7 @@ const ProjectFinancialStructureModal = ({
           0,
         ),
       ),
-    [estimation?.members],
+    [estimation?.members, estimation?.totalLaborCost],
   );
   const estimatedOutsourceCost = useMemo(
     () => roundMoney(getProjectOutsourceTotal(estimation?.outsourceItems)),
@@ -312,7 +312,7 @@ const ProjectFinancialStructureModal = ({
   const estimatedRentCost = useMemo(
     () =>
       roundMoney(
-        (estimation?.members ?? []).reduce(
+        estimation?.totalRentCost ?? (estimation?.members ?? []).reduce(
           (sum, member) =>
             sum +
             (typeof member.rentCostSnapshot === "number"
@@ -321,7 +321,7 @@ const ProjectFinancialStructureModal = ({
           0,
         ),
       ),
-    [estimation?.members],
+    [estimation?.members, estimation?.totalRentCost],
   );
   const contractAmount = useMemo(
     () =>

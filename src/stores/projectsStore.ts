@@ -63,10 +63,13 @@ const mergeRows = (
   return next;
 };
 
+let projectsRequestGeneration = 0;
+
 export const useProjectsStore = create<ProjectsStore>((set, get) => ({
   byId: {},
   queryState: {},
   fetchProjects: async (query) => {
+    const requestGeneration = projectsRequestGeneration;
     const force = Boolean(query?.force);
     const cleanQuery: ProjectQuery = {
       type: query?.type,
@@ -105,6 +108,7 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
       const res = await fetch(url, { cache: "no-store" });
       const data = res.ok ? await res.json() : [];
       const rows = Array.isArray(data) ? (data as ProjectListItem[]) : [];
+      if (requestGeneration !== projectsRequestGeneration) return [];
       const ids = rows
         .map((row) => row?.id)
         .filter((id): id is string => Boolean(id));
@@ -125,6 +129,7 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
         .map((id) => get().byId[id])
         .filter((item): item is ProjectListItem => Boolean(item));
     } catch {
+      if (requestGeneration !== projectsRequestGeneration) return [];
       set((state) => ({
         queryState: {
           ...state.queryState,
@@ -166,6 +171,7 @@ export const useProjectsStore = create<ProjectsStore>((set, get) => ({
     });
   },
   clearProjectsCache: () => {
+    projectsRequestGeneration += 1;
     set({
       byId: {},
       queryState: {},

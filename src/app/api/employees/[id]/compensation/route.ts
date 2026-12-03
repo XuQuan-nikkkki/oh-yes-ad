@@ -6,7 +6,7 @@ import { sanitizeRequestBody } from "@/lib/sanitize-request-body";
 import { AUTH_SESSION_COOKIE, decodeAuthSession } from "@/lib/auth-session";
 import { SYSTEM_LAUNCH_DATE } from "@/lib/constants";
 import { requireAuthenticatedEmployee } from "@/lib/api-permissions";
-import { canViewEmployeeCompensation } from "@/lib/employee-compensation-permissions";
+import { canManageEmployeeCompensationByRoles } from "@/lib/role-permissions";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
@@ -177,7 +177,7 @@ const getCurrentEmployeeId = async () => {
 export async function PUT(req: Request, context: RouteContext) {
   const { employee: viewer, response } = await requireAuthenticatedEmployee();
   if (response) return response;
-  if (!canViewEmployeeCompensation(viewer)) return new Response("Forbidden", { status: 403 });
+  if (!canManageEmployeeCompensationByRoles(viewer)) return new Response("Forbidden", { status: 403 });
   const { id } = await context.params;
   if (!id) {
     return new Response("Missing ID", { status: 400 });
@@ -304,7 +304,7 @@ export async function PUT(req: Request, context: RouteContext) {
 export async function PATCH(req: Request, context: RouteContext) {
   const { employee: viewer, response } = await requireAuthenticatedEmployee();
   if (response) return response;
-  if (!canViewEmployeeCompensation(viewer)) return new Response("Forbidden", { status: 403 });
+  if (!canManageEmployeeCompensationByRoles(viewer)) return new Response("Forbidden", { status: 403 });
   const { id } = await context.params;
   if (!id) {
     return new Response("Missing ID", { status: 400 });

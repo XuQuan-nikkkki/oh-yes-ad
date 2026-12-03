@@ -1,7 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 import { sanitizeRequestBody } from "@/lib/sanitize-request-body";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { requireNonStaffPermission } from "@/lib/api-permissions";
+import { requireAuthenticatedEmployee } from "@/lib/api-permissions";
+import { canManageEmployeeRolesByRoles } from "@/lib/role-permissions";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -69,8 +70,9 @@ export async function GET(_req: Request, context: RouteContext) {
 }
 
 export async function POST(req: Request, context: RouteContext) {
-  const response = await requireNonStaffPermission();
+  const { employee: viewer, response } = await requireAuthenticatedEmployee();
   if (response) return response;
+  if (!canManageEmployeeRolesByRoles(viewer)) return new Response("Forbidden", { status: 403 });
   const { id: roleId } = await context.params;
   const body = await sanitizeRequestBody(req);
   const employeeId =
@@ -105,8 +107,9 @@ export async function POST(req: Request, context: RouteContext) {
 }
 
 export async function DELETE(req: Request, context: RouteContext) {
-  const response = await requireNonStaffPermission();
+  const { employee, response } = await requireAuthenticatedEmployee();
   if (response) return response;
+  if (!canManageEmployeeRolesByRoles(employee)) return new Response("Forbidden", { status: 403 });
   const { id: roleId } = await context.params;
   const body = await sanitizeRequestBody(req);
   const employeeId =

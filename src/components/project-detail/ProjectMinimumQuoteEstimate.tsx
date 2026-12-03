@@ -67,12 +67,8 @@ export const useMinimumQuote = (
     );
     return calculateMinimumQuote({
       outsourceCost: getProjectOutsourceTotal(estimation.outsourceItems),
-      laborCostSnapshots: (estimation.members ?? []).map(
-        (member) => member.laborCostSnapshot,
-      ),
-      rentCostSnapshots: (estimation.members ?? []).map(
-        (member) => member.rentCostSnapshot,
-      ),
+      laborCostSnapshots: [estimation.totalLaborCost],
+      rentCostSnapshots: [estimation.totalRentCost ?? 0],
       executionCostAmounts: (estimation.executionCostTypes ?? []).map(
         (option) => requestedAmountsByOptionId.get(option.id ?? ""),
       ),

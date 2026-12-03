@@ -5,6 +5,7 @@ import {
   App,
   Button,
   Card,
+  Empty,
   Modal,
   Progress,
   Spin,
@@ -582,8 +583,12 @@ const ProjectRealtimeCostTrackingTable = ({
   const currentUser = useAuthStore((state) => state.currentUser);
   const canViewLaborDetail = useMemo(() => {
     const roleCodes = getRoleCodesFromUser(currentUser);
-    return roleCodes.includes("ADMIN") || roleCodes.includes("FINANCE");
+    return roleCodes.includes("ADMIN") || roleCodes.includes("HR") || roleCodes.includes("FINANCE");
   }, [currentUser]);
+  const [personnelCostSummary, setPersonnelCostSummary] = useState<{
+    laborCost: number;
+    rentCost: number;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [, setClientContract] = useState<ClientContract | null>(
     null,
@@ -624,6 +629,7 @@ const ProjectRealtimeCostTrackingTable = ({
         reimbursementRes,
         receivableRes,
         payableRes,
+        personnelSummaryRes,
       ] = await Promise.all([
         fetch(`/api/client-contracts?projectId=${projectId}`, {
           cache: "no-store",
@@ -640,6 +646,9 @@ const ProjectRealtimeCostTrackingTable = ({
         fetch(`/api/project-payable-plans?projectId=${projectId}`, {
           cache: "no-store",
         }),
+        fetch(`/api/projects/${projectId}/personnel-cost-summary`, {
+          cache: "no-store",
+        }),
       ]);
 
       const [
@@ -648,6 +657,7 @@ const ProjectRealtimeCostTrackingTable = ({
         reimbursements,
         receivableRows,
         payableRows,
+        personnelSummary,
       ] = await Promise.all([
         contractRes.ok ? ((await contractRes.json()) as ClientContract[]) : [],
         structureRes.ok
@@ -660,6 +670,9 @@ const ProjectRealtimeCostTrackingTable = ({
           ? ((await receivableRes.json()) as ReceivablePlan[])
           : [],
         payableRes.ok ? ((await payableRes.json()) as PayablePlan[]) : [],
+        personnelSummaryRes.ok
+          ? (await personnelSummaryRes.json() as { laborCost: number; rentCost: number })
+          : null,
       ]);
 
       if (!mountedRef.current) return;
@@ -682,6 +695,13 @@ const ProjectRealtimeCostTrackingTable = ({
       setPayablePlans(
         Array.isArray(payableRows) ? (payableRows as PayablePlan[]) : [],
       );
+      setPersonnelCostSummary(
+        personnelSummary &&
+          Number.isFinite(personnelSummary.laborCost) &&
+          Number.isFinite(personnelSummary.rentCost)
+          ? personnelSummary
+          : null,
+      );
     } catch {
       if (!mountedRef.current) return;
       if (token !== refreshTokenRef.current) return;
@@ -690,6 +710,7 @@ const ProjectRealtimeCostTrackingTable = ({
       setReimbursementRows([]);
       setReceivablePlans([]);
       setPayablePlans([]);
+      setPersonnelCostSummary(null);
     } finally {
       if (mountedRef.current && token === refreshTokenRef.current) {
         setLoading(false);
@@ -1460,10 +1481,10 @@ const ProjectRealtimeCostTrackingTable = ({
     : autoOutsourceCost;
   const laborCost = isManualCostMode
     ? toNumber(manualCost?.laborAmount)
-    : actualLaborCost;
+    : personnelCostSummary?.laborCost ?? 0;
   const effectiveRentCost = isManualCostMode
     ? toNumber(manualCost?.rentAmount)
-    : rentCost;
+    : personnelCostSummary?.rentCost ?? 0;
   const executionCost = isManualCostMode
     ? toNumber(manualCost?.executionAmount)
     : autoExecutionCost;
@@ -2426,13 +2447,17 @@ const ProjectRealtimeCostTrackingTable = ({
 
   useEffect(() => {
     if (!onDownloadReady) return;
+    if (loading || (!isManualCostMode && !personnelCostSummary)) {
+      onDownloadReady(null);
+      return;
+    }
     onDownloadReady(() => {
       void downloadTableRef.current?.();
     });
     return () => {
       onDownloadReady(null);
     };
-  }, [onDownloadReady]);
+  }, [onDownloadReady, loading, isManualCostMode, personnelCostSummary]);
 
   if (loading) {
     return (
@@ -2442,6 +2467,10 @@ const ProjectRealtimeCostTrackingTable = ({
         </div>
       </Card>
     );
+  }
+
+  if (!isManualCostMode && !personnelCostSummary) {
+    return <Empty description="成本汇总获取失败，请刷新页面重试" />;
   }
 
   return (

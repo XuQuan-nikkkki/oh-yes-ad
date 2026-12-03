@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button, Card, Empty, Modal, Space, Typography } from "antd";
+import { Alert, Button, Card, Empty, Modal, Space, Typography } from "antd";
 import ProjectCostFeesInfo from "@/components/project-detail/ProjectCostFeesInfo";
 import ProjectCostEstimationModal from "@/components/project-detail/ProjectCostEstimationModal";
 import {
@@ -171,6 +171,21 @@ const ProjectCostEstimationCard = ({
   const minimumQuote = useMinimumQuote(
     mode === "actions" ? undefined : latestCostEstimation,
   );
+  const missingExecutionBudgets = useMemo(() => {
+    if (!latestCostEstimation) return [];
+    const amounts = new Map(
+      (latestCostEstimation.executionCostItems ?? []).map((item) => [
+        item.costTypeOptionId,
+        item.requestedAmount,
+      ]),
+    );
+    return (latestCostEstimation.executionCostTypes ?? [])
+      .filter((option) => {
+        const amount = amounts.get(option.id ?? "");
+        return typeof amount !== "number" || !Number.isFinite(amount);
+      })
+      .map((option) => option.value?.trim() || "未命名费用");
+  }, [latestCostEstimation]);
   const currentUser = useAuthStore((state) => state.currentUser);
   const roleCodes = getRoleCodesFromUser(currentUser);
   const canManageByPmRole =
@@ -295,6 +310,14 @@ const ProjectCostEstimationCard = ({
           <Typography.Title level={5} style={sectionTitleStyle}>
             最低报价推算
           </Typography.Title>
+          {minimumQuote.estimate.quote === null && missingExecutionBudgets.length > 0 ? (
+            <Alert
+              type="warning"
+              showIcon
+              message={`执行费用“${missingExecutionBudgets.join("、")}”缺少申请预算；请在“更新成本测算”中填写，系统才能计算最低报价。`}
+              style={{ marginBottom: 16 }}
+            />
+          ) : null}
           <ProjectMinimumQuoteDetails
             estimate={minimumQuote.estimate}
             costBaselineRatio={minimumQuote.costBaselineRatio}

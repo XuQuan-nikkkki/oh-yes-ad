@@ -5,6 +5,12 @@ import { sanitizeRequestBody } from "@/lib/sanitize-request-body";
 import { DEFAULT_COLOR } from "@/lib/constants";
 import { requireAuthenticatedEmployee } from "@/lib/api-permissions";
 import { canViewEmployeeCompensation, hideEmployeeCompensation, isStaffOnly } from "@/lib/employee-compensation-permissions";
+import { canManageEmployeeCompensationByRoles, canManageEmployeeRolesByRoles } from "@/lib/role-permissions";
+
+const sensitiveEmployeeFields = [
+  "salary", "socialSecurity", "providentFund", "workstationCost", "utilityCost",
+  "bankAccountNumber", "bankName", "bankBranch",
+] as const;
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
@@ -248,6 +254,13 @@ export async function POST(req: Request) {
 
   const staffRoleId = await ensureStaffRoleId();
 
+  if (!canManageEmployeeRolesByRoles(viewer) &&
+      Object.prototype.hasOwnProperty.call(body, "roleIds") &&
+      (!Array.isArray(body.roleIds) ||
+        body.roleIds.some((id: unknown) => id !== staffRoleId))) {
+    return new Response("Forbidden", { status: 403 });
+  }
+
   const roleIds: string[] = Array.isArray(body.roleIds)
     ? Array.from(
         new Set(
@@ -321,6 +334,12 @@ export async function PUT(req: Request) {
   const body = await sanitizeRequestBody(req);
   const staffRoleId = await ensureStaffRoleId();
   const has = (key: string) => Object.prototype.hasOwnProperty.call(body, key);
+
+  if ((!canManageEmployeeRolesByRoles(viewer) && has("roleIds")) ||
+      (!canManageEmployeeCompensationByRoles(viewer) &&
+        sensitiveEmployeeFields.some((field) => has(field)))) {
+    return new Response("Forbidden", { status: 403 });
+  }
 
   const phone =
     typeof body.phone === "string" ? body.phone.trim() : null;

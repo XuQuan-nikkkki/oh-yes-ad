@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { sanitizeRequestBody } from "@/lib/sanitize-request-body";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { requireNonStaffPermission } from "@/lib/api-permissions";
+import { requireAdminPermission } from "@/lib/api-permissions";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -29,7 +29,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const response = await requireNonStaffPermission();
+  const { response } = await requireAdminPermission();
   if (response) return response;
   const body = await sanitizeRequestBody(req);
   const code = toStringOrEmpty(body.code).toUpperCase();
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  const response = await requireNonStaffPermission();
+  const { response } = await requireAdminPermission();
   if (response) return response;
   const body = await sanitizeRequestBody(req);
   const id = toStringOrEmpty(body.id);
@@ -93,7 +93,7 @@ export async function PUT(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const response = await requireNonStaffPermission();
+  const { response } = await requireAdminPermission();
   if (response) return response;
   const body = await sanitizeRequestBody(req);
   const id = toStringOrEmpty(body.id);

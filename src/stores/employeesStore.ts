@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+let employeesRequestGeneration = 0;
+
 export type EmployeeListItem = {
   id: string;
   name: string;
@@ -34,6 +36,7 @@ export const useEmployeesStore = create<EmployeesStore>((set, get) => ({
   loaded: false,
   loadedFull: false,
   fetchEmployees: async (options) => {
+    const requestGeneration = employeesRequestGeneration;
     const full = Boolean(options?.full);
     const force = Boolean(options?.force);
 
@@ -53,6 +56,7 @@ export const useEmployeesStore = create<EmployeesStore>((set, get) => ({
       });
       const data = res.ok ? await res.json() : [];
       const rows = Array.isArray(data) ? data : [];
+      if (requestGeneration !== employeesRequestGeneration) return [];
       if (full) {
         set({
           employeesFull: rows,
@@ -68,6 +72,7 @@ export const useEmployeesStore = create<EmployeesStore>((set, get) => ({
       }
       return rows;
     } catch {
+      if (requestGeneration !== employeesRequestGeneration) return [];
       if (full) {
         set({ loadingFull: false });
       } else {
@@ -84,6 +89,7 @@ export const useEmployeesStore = create<EmployeesStore>((set, get) => ({
     }));
   },
   clearEmployeesCache: () => {
+    employeesRequestGeneration += 1;
     set({
       employees: [],
       employeesFull: [],

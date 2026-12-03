@@ -8,7 +8,9 @@ export const isStaffOnly = (employee: RoleHolder) => {
 };
 
 export const canViewEmployeeCompensation = (employee: RoleHolder) =>
-  !isStaffOnly(employee);
+  extractRoleCodes(employee).some((code) =>
+    ["ADMIN", "HR", "FINANCE"].includes(code),
+  );
 
 const compensationKeys = new Set([
   "salary",
@@ -19,7 +21,6 @@ const compensationKeys = new Set([
   "compensationHistories",
   "laborCostSnapshot",
   "rentCostSnapshot",
-  "totalLaborCost",
   "bankAccountNumber",
   "bankName",
   "bankBranch",

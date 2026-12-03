@@ -13,6 +13,7 @@ import {
   normalizeProjectOutsourceItems,
 } from "@/lib/project-outsource";
 import { getNumericSystemSettings } from "@/lib/system-settings.server";
+import { sumRentCostSnapshots } from "@/lib/project-cost-totals";
 import { parseRequestedExecutionCostItems } from "@/lib/project-estimation-execution-cost";
 
 const adapter = new PrismaPg({
@@ -167,6 +168,7 @@ const serializeEstimation = (
   } & Record<string, unknown>,
 ) => ({
   ...estimation,
+  totalRentCost: sumRentCostSnapshots(estimation.members),
   type: "planning",
   outsourceCost: getProjectOutsourceTotal(
     "outsourceItems" in estimation ? (estimation.outsourceItems as never) : [],

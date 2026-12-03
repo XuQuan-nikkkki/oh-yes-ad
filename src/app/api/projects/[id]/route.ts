@@ -8,6 +8,7 @@ import {
 import { canViewEmployeeCompensation, hideEmployeeCompensation } from "@/lib/employee-compensation-permissions";
 import { DEFAULT_COLOR } from "@/lib/constants";
 import { getProjectOutsourceTotal } from "@/lib/project-outsource";
+import { sumRentCostSnapshots } from "@/lib/project-cost-totals";
 import { computeInitiationEstimatedAgencyFee } from "@/lib/prisma/project-initiation";
 import { toSerializableNumber } from "@/lib/toSerializableNumber";
 import { toNullableDecimal } from "@/lib/toNullableDecimal";
@@ -411,6 +412,7 @@ const serializePlanningCostEstimation = (
   estimation: ProjectCostEstimationPayload,
 ) => ({
   ...estimation,
+  totalRentCost: sumRentCostSnapshots(estimation.members),
   type: "planning" as const,
   estimatedAgencyFee: computeEstimatedAgencyFee(estimation),
   outsourceCost: getProjectOutsourceTotal(estimation.outsourceItems),
@@ -430,6 +432,7 @@ const serializePlanningCostEstimation = (
 
 const serializeInitiation = (initiation: ProjectCostEstimationPayload) => ({
   ...initiation,
+  totalRentCost: sumRentCostSnapshots(initiation.members),
   type: "baseline" as const,
   contractAmount: toSerializableNumber(initiation.contractAmount),
   estimatedAgencyFee: computeInitiationEstimatedAgencyFee(initiation),

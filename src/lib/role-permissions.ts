@@ -40,6 +40,14 @@ export const extractRoleCodes = (input: HasRoles | null | undefined) => {
     .filter((code): code is string => Boolean(code));
 };
 
+export const canManageEmployeeCompensationByRoles = (input: HasRoles | null | undefined) =>
+  extractRoleCodes(input).some((code) =>
+    ["ADMIN", "HR", "FINANCE"].includes(code),
+  );
+
+export const canManageEmployeeRolesByRoles = (input: HasRoles | null | undefined) =>
+  extractRoleCodes(input).some((code) => ["ADMIN", "HR"].includes(code));
+
 export const canManageCrmResources = (roleCodes: readonly string[]) =>
   roleCodes.some((roleCode) => CRM_MANAGER_ROLES.includes(roleCode as AppRoleCode));
 

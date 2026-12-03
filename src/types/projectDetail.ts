@@ -55,6 +55,7 @@ export type ProjectCostEstimationSummary = {
   contractAmount?: number | null;
   estimatedAgencyFee?: number | null;
   totalLaborCost: number;
+  totalRentCost?: number;
   agencyFeeRate?: number | null;
   outsourceCost?: number | null;
   outsourceInfo?: string | null;
