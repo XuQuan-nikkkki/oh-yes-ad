@@ -129,8 +129,6 @@ export async function POST(req: Request) {
     name: AUTH_SESSION_COOKIE,
     value: encodeAuthSession({
       employeeId: employee.id,
-      phone: employee.phone ?? phone,
-      name: employee.name,
     }),
     path: "/",
     httpOnly: true,
