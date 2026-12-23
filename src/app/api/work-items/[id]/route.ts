@@ -7,6 +7,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { briefInclude, workItemInclude } from "@/lib/brief-query";
 import { getWorkItemStatusError } from "@/lib/work-item-status";
+import { parseImageAttachments } from "@/lib/image-attachments";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const parseDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
@@ -45,6 +46,8 @@ export async function PATCH(
 
   const { id } = await params;
   const body = await sanitizeRequestBody(req);
+  const images = body?.images === undefined ? undefined : parseImageAttachments(body.images);
+  if (images === null) return new Response("工作项图片无效", { status: 400 });
   if (body?.submissionEnabled !== undefined && typeof body.submissionEnabled !== "boolean") {
     return new Response("提交内容选项无效", { status: 400 });
   }
@@ -135,6 +138,10 @@ export async function PATCH(
           finalAt: parseDate(body.finalAt),
         },
       });
+      if (images) {
+        await tx.workItemImage.deleteMany({ where: { workItemId: id } });
+        if (images.length) await tx.workItemImage.createMany({ data: images.map((image, sortOrder) => ({ ...image, workItemId: id, sortOrder })) });
+      }
       if (workItem.assigneeId !== assigneeId) {
         if (assigneeId) {
           await tx.workItemAssignmentChange.create({

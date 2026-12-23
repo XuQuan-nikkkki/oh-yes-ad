@@ -18,6 +18,8 @@ import { useAuthStore } from "@/stores/authStore";
 import { useEmployeesStore } from "@/stores/employeesStore";
 import type { BriefDetail } from "@/types/brief";
 import { WorkItemAssignmentHistory } from "@/components/project-detail/WorkItemAssignmentChange";
+import ImageAttachmentGallery from "@/components/ImageAttachmentGallery";
+import BriefDescription from "@/components/project-detail/BriefDescription";
 
 const BriefFormModal = dynamic(() => import("@/components/project-detail/BriefFormModal"));
 const WorkItemEditModal = dynamic(() => import("@/components/project-detail/WorkItemEditModal"));
@@ -164,9 +166,6 @@ export default function BriefDetailPage() {
         }
       >
         <Descriptions column={{ xs: 1, sm: 2, md: 2, lg: 2, xl: 2, xxl: 2 }} size="small">
-          <Descriptions.Item label="需求描述" span={{ xs: 1, sm: 2, md: 2, lg: 2, xl: 2, xxl: 2 }}>
-            <Typography.Paragraph style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{data.description}</Typography.Paragraph>
-          </Descriptions.Item>
           <Descriptions.Item label="所属项目">
             <AppLink href={`/projects/${data.project.id}`}>{data.project.name}</AppLink>
           </Descriptions.Item>
@@ -184,6 +183,12 @@ export default function BriefDetailPage() {
             <Tag color={statusColors[data.status] ?? "default"}>{statusLabels[data.status] ?? data.status}</Tag>
           </Descriptions.Item>
         </Descriptions>
+      </Card>
+      <Card title="需求描述">
+        {data.description ? <BriefDescription description={data.description} showTitle={false} /> : <Typography.Text type="secondary">暂无文字描述</Typography.Text>}
+      </Card>
+      <Card title={`需求图片${data.images?.length ? `（${data.images.length}张）` : ""}`}>
+        {data.images?.length ? <ImageAttachmentGallery images={data.images} title="需求图片" variant="thumbnails" showTitle={false} /> : <Typography.Text type="secondary">暂无图片</Typography.Text>}
       </Card>
       <Card
         title="需求工作项"

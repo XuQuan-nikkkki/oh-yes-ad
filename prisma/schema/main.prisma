@@ -881,7 +881,7 @@ model Brief {
   id String @id @default(uuid())
 
   title           String
-  description     String
+  description     String  @default("")
   status          String  @default("draft")
   legacySegmentId String? @unique
 
@@ -898,10 +898,23 @@ model Brief {
   updatedAt DateTime @updatedAt
 
   workItems WorkItem[]
+  images    BriefImage[]
 
   @@index([projectId])
   @@index([ownerId])
   @@index([creatorId])
+}
+
+model BriefImage {
+  id        String @id @default(uuid())
+  briefId   String
+  brief     Brief  @relation(fields: [briefId], references: [id], onDelete: Cascade)
+  url       String @db.Text
+  name      String?
+  sortOrder Int    @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([briefId, sortOrder])
 }
 
 enum SourceFilePolicy {
@@ -946,6 +959,7 @@ model WorkItem {
   assignmentChanges      WorkItemAssignmentChange[]
   plannedWorkEntries     PlannedWorkEntry[]
   submissions            WorkItemSubmission[]
+  images                 WorkItemImage[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -954,6 +968,18 @@ model WorkItem {
   @@index([reviewerId])
   @@index([assigneeId])
   @@index([creatorId])
+}
+
+model WorkItemImage {
+  id         String   @id @default(uuid())
+  workItemId String
+  workItem   WorkItem @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+  url        String   @db.Text
+  name       String?
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([workItemId, sortOrder])
 }
 
 model WorkItemSubmission {

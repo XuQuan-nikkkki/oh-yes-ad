@@ -35,6 +35,8 @@ import {
 import dayjs from "dayjs";
 import { reconcileWorkItemDisplayOrder } from "@/lib/work-item-display-order";
 import AppLink from "@/components/AppLink";
+import ImageAttachmentGallery, { type GalleryImage } from "@/components/ImageAttachmentGallery";
+import BriefDescription from "@/components/project-detail/BriefDescription";
 import PlannedWorkEntriesTable, {
   type PlannedWorkEntryRow,
 } from "@/components/PlannedWorkEntriesTable";
@@ -63,6 +65,7 @@ export type ProjectBriefWorkItem = {
   status: "pending" | "in_progress" | "completed" | "paused" | string;
   title: string;
   description: string;
+  images?: GalleryImage[];
   firstDraftAt?: string | null;
   revisionAt?: string | null;
   finalAt: string;
@@ -90,6 +93,7 @@ export type ProjectBrief = {
   id: string;
   title: string;
   description: string;
+  images?: GalleryImage[];
   status: string;
   createdAt: string;
   owner?: { id: string; name: string } | null;
@@ -177,10 +181,11 @@ const WorkItemDetails = ({
           工作描述
         </Typography.Text>
         <div className="brief-work-item-description">
-          <Typography.Paragraph style={{ margin: 0 }}>
-            {item.description}
-          </Typography.Paragraph>
+          <BriefDescription description={item.description} showTitle={false} title="工作描述" />
         </div>
+      </div>
+      <div className="brief-work-item-section brief-work-item-image">
+        <ImageAttachmentGallery images={item.images} variant="compact" showEmpty title="工作项图片" />
       </div>
       <div className="brief-work-item-section brief-work-item-plan">
         <Typography.Text className="brief-work-item-section-title">
@@ -191,7 +196,7 @@ const WorkItemDetails = ({
             ["初稿", item.firstDraftAt],
             ["修改", item.revisionAt],
             ["定稿", item.finalAt],
-          ] : [["截止", item.finalAt]]).map(([label, value]) => (
+          ] : [["截止", item.finalAt]]).filter(([, value]) => Boolean(value)).map(([label, value]) => (
             <div key={label}>
               <Typography.Text type="secondary">{label}</Typography.Text>
               <Typography.Text>{formatDate(value)}</Typography.Text>
@@ -529,14 +534,9 @@ const ProjectBriefProgressContent = ({
                 children: (
                   <div className="brief-display-body">
                     <div className="brief-display-summary">
-                      <div className="brief-display-description">
-                        <Typography.Text strong style={{ fontSize: 16 }}>
-                          需求描述
-                        </Typography.Text>
-                        <Typography.Paragraph style={{ margin: "8px 0 0" }}>
-                          {brief.description}
-                        </Typography.Paragraph>
-                      </div>
+                      <BriefDescription description={brief.description} />
+                      <Divider orientation="vertical" className="brief-display-summary-divider" />
+                      <ImageAttachmentGallery images={brief.images} variant="compact" showEmpty title="需求图片" />
                       <Divider orientation="vertical" className="brief-display-summary-divider" />
                       <div className="brief-display-counts">
                         <div>

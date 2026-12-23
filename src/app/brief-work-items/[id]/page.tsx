@@ -14,6 +14,8 @@ import { formatDate } from "@/lib/date";
 import { useEmployeesStore } from "@/stores/employeesStore";
 import type { WorkItemDetail } from "@/types/brief";
 import { WorkItemAssignmentHistory } from "@/components/project-detail/WorkItemAssignmentChange";
+import BriefDescription from "@/components/project-detail/BriefDescription";
+import ImageAttachmentGallery from "@/components/ImageAttachmentGallery";
 
 const WorkItemEditModal = dynamic(() => import("@/components/project-detail/WorkItemEditModal"));
 const statusMeta: Record<string, { label: string; color: string }> = {
@@ -139,14 +141,17 @@ export default function WorkItemDetailPage() {
       <Card title="工作项详情">
         <Descriptions column={{ xs: 1, sm: 3 }} size="small">
           <Descriptions.Item label="工作描述" span="filled">
-            <Typography.Paragraph style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{data.description}</Typography.Paragraph>
+            <BriefDescription description={data.description} showTitle={false} title="工作描述" />
           </Descriptions.Item>
         </Descriptions>
       </Card>
+      <Card title={`工作项图片${data.images?.length ? `（${data.images.length}张）` : ""}`}>
+        {data.images?.length ? <ImageAttachmentGallery images={data.images} title="工作项图片" variant="thumbnails" showTitle={false} /> : <Typography.Text type="secondary">暂无图片</Typography.Text>}
+      </Card>
       <Card title={data.submissionEnabled === false ? "截止时间" : "交付时间"}>
         <Descriptions column={{ xs: 1, sm: 3 }} size="small">
-          {data.submissionEnabled !== false ? (<Descriptions.Item label="初稿日期">{formatDate(data.firstDraftAt, "YYYY-MM-DD")}</Descriptions.Item>) : null}
-          {data.submissionEnabled !== false ? (<Descriptions.Item label="修改日期">{formatDate(data.revisionAt, "YYYY-MM-DD")}</Descriptions.Item>) : null}
+          {data.submissionEnabled !== false && data.firstDraftAt ? (<Descriptions.Item label="初稿日期">{formatDate(data.firstDraftAt, "YYYY-MM-DD")}</Descriptions.Item>) : null}
+          {data.submissionEnabled !== false && data.revisionAt ? (<Descriptions.Item label="修改日期">{formatDate(data.revisionAt, "YYYY-MM-DD")}</Descriptions.Item>) : null}
           <Descriptions.Item label={data.submissionEnabled === false ? "截止时间" : "定稿日期"}>{formatDate(data.finalAt, "YYYY-MM-DD")}</Descriptions.Item>
         </Descriptions>
       </Card>

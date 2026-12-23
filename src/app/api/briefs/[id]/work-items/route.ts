@@ -6,6 +6,7 @@ import {
   requireProjectWritePermission,
 } from "@/lib/api-permissions";
 import { prisma } from "@/lib/prisma";
+import { parseImageAttachments } from "@/lib/image-attachments";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const parseDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
@@ -23,6 +24,8 @@ export async function POST(
 
   const { id: briefId } = await params;
   const body = await sanitizeRequestBody(req);
+  const images = parseImageAttachments(body?.images ?? []);
+  if (!images) return new Response("工作项图片无效", { status: 400 });
   if (body?.submissionEnabled !== undefined && typeof body.submissionEnabled !== "boolean") {
     return new Response("提交内容选项无效", { status: 400 });
   }
@@ -80,6 +83,7 @@ export async function POST(
         sourceFilePolicy: body.sourceFilePolicy,
         title: body.title.trim(),
         description: typeof body.description === "string" ? body.description.trim() : "",
+        images: { create: images.map((image, sortOrder) => ({ ...image, sortOrder })) },
         briefId,
         reviewerId: body.reviewerId,
         assigneeId,

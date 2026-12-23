@@ -7,10 +7,12 @@ import {
 } from "@/lib/api-permissions";
 import { prisma } from "@/lib/prisma";
 import { briefInclude } from "@/lib/brief-query";
+import { parseImageAttachments } from "@/lib/image-attachments";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 type WorkItemInput = {
+  images?: Array<{ url: string; name: string | null }>;
   submissionEnabled?: boolean;
   sourceFilePolicy: "REQUIRED" | "OPTIONAL";
   id?: string;
@@ -60,8 +62,7 @@ export async function PATCH(
     !body ||
     typeof body.title !== "string" ||
     !body.title.trim() ||
-    typeof body.description !== "string" ||
-    !body.description.trim() ||
+    (body.description != null && typeof body.description !== "string") ||
     typeof body.ownerId !== "string" ||
     !Array.isArray(body.workItems) ||
     body.workItems.length === 0
@@ -69,12 +70,17 @@ export async function PATCH(
     return new Response("需求单数据不完整", { status: 400 });
   }
 
+  const images = body.images === undefined ? undefined : parseImageAttachments(body.images);
+  if (images === null) return new Response("需求图片无效", { status: 400 });
+
   const workItems: WorkItemInput[] = [];
   for (const raw of body.workItems) {
     if (!raw || typeof raw !== "object") {
       return new Response("工作项数据无效", { status: 400 });
     }
     const item = raw as Record<string, unknown>;
+    const itemImages = item.images === undefined ? undefined : parseImageAttachments(item.images);
+    if (itemImages === null) return new Response("工作项图片无效", { status: 400 });
     if (item.submissionEnabled !== undefined && typeof item.submissionEnabled !== "boolean") {
       return new Response("提交内容选项无效", { status: 400 });
     }
@@ -96,6 +102,7 @@ export async function PATCH(
       return new Response("工作项必填项不完整", { status: 400 });
     }
     workItems.push({
+      images: itemImages,
       id: typeof item.id === "string" && item.id ? item.id : undefined,
       type: item.type as WorkItemInput["type"],
       submissionEnabled: item.submissionEnabled as boolean | undefined,
@@ -170,6 +177,10 @@ export async function PATCH(
   }
 
   await prisma.$transaction(async (tx) => {
+    if (images) {
+      await tx.briefImage.deleteMany({ where: { briefId: id } });
+      if (images.length) await tx.briefImage.createMany({ data: images.map((image, sortOrder) => ({ ...image, briefId: id, sortOrder })) });
+    }
     if (deleteIds.length) {
       await tx.workItem.deleteMany({ where: { id: { in: deleteIds } } });
     }
@@ -191,6 +202,10 @@ export async function PATCH(
       if (item.id) {
         const previous = existingById.get(item.id);
         await tx.workItem.update({ where: { id: item.id }, data });
+        if (item.images) {
+          await tx.workItemImage.deleteMany({ where: { workItemId: item.id } });
+          if (item.images.length) await tx.workItemImage.createMany({ data: item.images.map((image, sortOrder) => ({ ...image, workItemId: item.id!, sortOrder })) });
+        }
         if (previous?.assigneeId !== item.assigneeId) {
           if (item.assigneeId) {
             await tx.workItemAssignmentChange.create({
@@ -207,6 +222,7 @@ export async function PATCH(
         await tx.workItem.create({
           data: {
             ...data,
+            images: { create: (item.images ?? []).map((image, sortOrder) => ({ ...image, sortOrder })) },
             briefId: id,
             creatorId: auth.employee.id,
             assignmentChanges: item.assigneeId
@@ -226,7 +242,7 @@ export async function PATCH(
       where: { id },
       data: {
         title: body.title.trim(),
-        description: body.description.trim(),
+        description: typeof body.description === "string" ? body.description.trim() : "",
         ownerId: body.ownerId,
         status,
       },

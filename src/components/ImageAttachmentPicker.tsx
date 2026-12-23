@@ -10,6 +10,18 @@ import { startImageUpload, subscribeUploads, uploadSnapshot, type UploadTask } f
 export type ImageDraft = { url: string; name?: string; file?: File; upload?: UploadTask };
 export const imageThumbnail = (url: string) => url;
 
+export async function resolveImageDrafts(images: ImageDraft[]) {
+  return Promise.all(images.map(async (image) => {
+    if (!image.file) return { url: image.url, name: image.name };
+    image.upload ??= startImageUpload(image.file);
+    try {
+      return { url: await image.upload.promise, name: image.name };
+    } catch {
+      throw new Error(`${image.name || "图片"}上传失败，请重试或移除后保存`);
+    }
+  }));
+}
+
 export function ImageAttachmentPicker({ value = [], onChange, disabled = false, onReadingChange, hint = "支持选择或在此粘贴图片，每张最多 20 MB。" }: {
   hint?: string;
   value?: ImageDraft[];

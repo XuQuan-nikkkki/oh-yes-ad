@@ -4,6 +4,10 @@ const personSelect = { id: true, name: true } as const;
 const optionSelect = { id: true, value: true, color: true } as const;
 
 export const workItemInclude = {
+  images: {
+    select: { id: true, url: true, name: true, sortOrder: true },
+    orderBy: { sortOrder: "asc" },
+  },
   reviewer: { select: personSelect },
   assignee: { select: personSelect },
   creator: { select: personSelect },
@@ -99,6 +103,10 @@ export const workItemInclude = {
 } satisfies Prisma.WorkItemInclude;
 
 export const briefInclude = {
+  images: {
+    select: { id: true, url: true, name: true, sortOrder: true },
+    orderBy: { sortOrder: "asc" },
+  },
   project: {
     select: { id: true, name: true, client: { select: personSelect } },
   },

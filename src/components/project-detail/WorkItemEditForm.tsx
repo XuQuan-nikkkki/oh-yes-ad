@@ -1,6 +1,7 @@
 "use client";
 
-import { Button, Flex, Form, Radio } from "antd";
+import { useState } from "react";
+import { Button, Flex, Form, Radio, message } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import {
   WorkItemFormFields,
@@ -11,6 +12,7 @@ import {
 import type { ProjectBriefWorkItem } from "@/components/project-detail/ProjectBriefProgressContent";
 import { getDefaultSubmissionEnabled } from "@/lib/work-item-defaults";
 import { useSubmitLock } from "@/hooks/useSubmitLock";
+import { resolveImageDrafts, type ImageDraft } from "@/components/ImageAttachmentPicker";
 
 export type WorkItemEditPayload = {
   status: "pending" | "in_progress" | "paused" | "completed";
@@ -19,6 +21,7 @@ export type WorkItemEditPayload = {
   sourceFilePolicy: "REQUIRED" | "OPTIONAL";
   title: string;
   description: string;
+  images: Array<{ url: string; name?: string }>;
   reviewerId: string;
   assigneeId?: string;
   firstDraftAt?: string;
@@ -28,9 +31,10 @@ export type WorkItemEditPayload = {
 
 type FormValues = Omit<
   WorkItemEditPayload,
-  "description" | "firstDraftAt" | "revisionAt" | "finalAt"
+  "description" | "images" | "firstDraftAt" | "revisionAt" | "finalAt"
 > & {
   description?: string;
+  images: ImageDraft[];
   firstDraftAt?: Dayjs;
   revisionAt?: Dayjs;
   finalAt: Dayjs;
@@ -54,6 +58,7 @@ const WorkItemEditForm = ({
   onSubmit,
 }: Props) => {
   const [form] = Form.useForm<FormValues>();
+  const [readingImages, setReadingImages] = useState(false);
   const { submitting, runWithSubmitLock } = useSubmitLock();
 
   return (
@@ -72,6 +77,7 @@ const WorkItemEditForm = ({
         title: workItem?.title ?? "",
         sourceFilePolicy: workItem?.sourceFilePolicy ?? (!workItem || workItem.type === "DESIGN" ? "REQUIRED" : "OPTIONAL"),
         description: workItem?.description ?? "",
+        images: (workItem?.images ?? []).map((image) => ({ url: image.url, name: image.name ?? "" })),
         reviewerId:
           workItem?.reviewer?.id ??
           getDefaultWorkItemReviewerId(employees, (workItem?.type ?? "DESIGN") as WorkItemType, projectOwnerId),
@@ -84,21 +90,26 @@ const WorkItemEditForm = ({
           : undefined,
         finalAt: workItem?.finalAt ? dayjs(workItem.finalAt) : undefined,
       }}
-      onFinish={(values) =>
-        runWithSubmitLock(() =>
-          onSubmit({
+      onFinish={(values) => runWithSubmitLock(async () => {
+        if (readingImages) { message.warning("请等待图片读取完成"); return; }
+        try {
+          const images = await resolveImageDrafts(values.images ?? []);
+          await onSubmit({
             ...values,
+            images,
             title: values.title.trim(),
             description: values.description?.trim() ?? "",
             firstDraftAt: values.firstDraftAt?.format("YYYY-MM-DD"),
             revisionAt: values.revisionAt?.format("YYYY-MM-DD"),
             finalAt: values.finalAt.format("YYYY-MM-DD"),
-          }),
-        )
-      }
+          });
+        } catch (error) {
+          message.error(error instanceof Error ? error.message : "保存工作项失败，请重试");
+        }
+      })}
     >
       <div className="work-item-edit-form-scroll">
-        <WorkItemFormFields employees={employees} projectOwnerId={projectOwnerId} />
+        <WorkItemFormFields employees={employees} projectOwnerId={projectOwnerId} disabled={submitting} onReadingChange={setReadingImages} />
         {workItem ? <Form.Item label="状态" name="status" rules={[{ required: true, message: "请选择工作项状态" }]}>
           <Radio.Group optionType="button" options={[
             { label: "待推进", value: "pending" },

@@ -747,6 +747,10 @@ const projectDetailInclude = {
       description: true,
       status: true,
       createdAt: true,
+      images: {
+        select: { id: true, url: true, name: true, sortOrder: true },
+        orderBy: { sortOrder: "asc" as const },
+      },
       owner: { select: { id: true, name: true } },
       creator: { select: { id: true, name: true } },
       workItems: {
@@ -758,6 +762,10 @@ const projectDetailInclude = {
           sourceFilePolicy: true,
           title: true,
           description: true,
+          images: {
+            select: { id: true, url: true, name: true, sortOrder: true },
+            orderBy: { sortOrder: "asc" as const },
+          },
           firstDraftAt: true,
           revisionAt: true,
           finalAt: true,

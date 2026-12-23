@@ -11,6 +11,7 @@ import zhCN from "antd/locale/zh_CN";
 import { useSubmitLock } from "@/hooks/useSubmitLock";
 import { getDefaultSubmissionEnabled } from "@/lib/work-item-defaults";
 import { DEFAULT_COPY_REVIEWER_NAME } from "@/lib/work-item-reviewers";
+import { ImageAttachmentPicker, resolveImageDrafts, type ImageDraft } from "@/components/ImageAttachmentPicker";
 
 export type WorkItemType = "DESIGN" | "COPY" | "PROJECT_MANAGEMENT" | "NEW_MEDIA";
 
@@ -21,6 +22,7 @@ export type BriefWorkItemPayload = {
   sourceFilePolicy: "REQUIRED" | "OPTIONAL";
   title: string;
   description: string;
+  images: Array<{ url: string; name?: string }>;
   reviewerId?: string;
   assigneeId?: string;
   firstDraftAt?: string;
@@ -32,6 +34,7 @@ export type BriefWorkItemPayload = {
 export type BriefFormPayload = {
   title: string;
   description: string;
+  images: Array<{ url: string; name?: string }>;
   projectId: string;
   ownerId: string;
   creatorId: string;
@@ -40,10 +43,11 @@ export type BriefFormPayload = {
 
 type WorkItemFormValue = Omit<
   BriefWorkItemPayload,
-  "creatorId" | "description" | "firstDraftAt" | "revisionAt" | "finalAt"
+  "creatorId" | "description" | "images" | "firstDraftAt" | "revisionAt" | "finalAt"
 > & {
   uiKey: string;
   description?: string;
+  images?: ImageDraft[];
   firstDraftAt?: Dayjs;
   revisionAt?: Dayjs;
   finalAt?: Dayjs;
@@ -61,6 +65,7 @@ export type BriefEmployee = {
 type FormValues = {
   title: string;
   description: string;
+  images: ImageDraft[];
   clientId: string;
   projectId: string;
   ownerId: string;
@@ -74,6 +79,7 @@ type Props = {
   initialBrief?: {
     title: string;
     description: string;
+    images?: Array<{ url: string; name?: string | null }>;
     owner?: { id: string } | null;
     creator?: { id: string; name: string } | null;
     workItems?: Array<{
@@ -83,6 +89,7 @@ type Props = {
       sourceFilePolicy?: "REQUIRED" | "OPTIONAL";
       title: string;
       description: string;
+      images?: Array<{ url: string; name?: string | null }>;
       reviewer?: { id: string } | null;
       assignee?: { id: string } | null;
       firstDraftAt?: string | null;
@@ -182,10 +189,14 @@ export const WorkItemFormFields = ({
   fieldName,
   employees,
   projectOwnerId,
+  disabled,
+  onReadingChange,
 }: {
   fieldName?: number;
   projectOwnerId?: string | null;
   employees: BriefEmployee[];
+  disabled?: boolean;
+  onReadingChange?: (reading: boolean) => void;
 }) => {
   const form = Form.useFormInstance();
   const itemName = (name: string) =>
@@ -286,6 +297,11 @@ export const WorkItemFormFields = ({
         </Form.Item>
       </Col>
       <Col span={24}>
+        <Form.Item label="工作项图片（可选）" name={itemName("images")}>
+          <ImageAttachmentPicker disabled={disabled} onReadingChange={onReadingChange} hint="支持选择或粘贴图片，选择后自动上传；保存时关联图片。" />
+        </Form.Item>
+      </Col>
+      <Col span={24}>
         <Typography.Text className="brief-work-item-form-section-title">人员与时间</Typography.Text>
       </Col>
       <Col xs={24} md={submissionEnabled ? 12 : 8}>
@@ -332,6 +348,12 @@ const BriefForm = ({
   const [form] = Form.useForm<FormValues>();
   const [step, setStep] = useState(0);
   const [activeKeys, setActiveKeys] = useState<string[]>([]);
+  const [readingImages, setReadingImages] = useState(false);
+  const imageReaders = useRef(0);
+  const trackImageReading = (reading: boolean) => {
+    imageReaders.current = Math.max(0, imageReaders.current + (reading ? 1 : -1));
+    setReadingImages(imageReaders.current > 0);
+  };
   const nextWorkItemKey = useRef(0);
   const { submitting, runWithSubmitLock } = useSubmitLock();
   const employeeOptions = employees.map(({ id, name }) => ({ label: name, value: id }));
@@ -344,6 +366,7 @@ const BriefForm = ({
   const initialValues: FormValues = {
     title: initialBrief?.title ?? "",
     description: initialBrief?.description ?? "",
+    images: (initialBrief?.images ?? []).map((image) => ({ url: image.url, name: image.name ?? "" })),
     projectId: project.id,
     clientId: client.id,
     creatorId: initialBrief?.creator?.id ?? creator.id,
@@ -358,6 +381,7 @@ const BriefForm = ({
         : "DESIGN",
       title: item.title,
       description: item.description,
+      images: (item.images ?? []).map((image) => ({ url: image.url, name: image.name ?? "" })),
       reviewerId: item.reviewer?.id,
       assigneeId: item.assignee?.id,
       firstDraftAt: item.firstDraftAt ? dayjs(item.firstDraftAt) : undefined,
@@ -391,7 +415,9 @@ const BriefForm = ({
         form={form}
         layout="vertical"
         initialValues={initialValues}
-        onFinish={(values) => runWithSubmitLock(async () => {
+        onFinish={() => runWithSubmitLock(async () => {
+          // Collapsed work items may have no mounted fields, so onFinish's values can omit them.
+          const values = form.getFieldsValue(true) as FormValues;
           const workItems = (values.workItems ?? []).filter(
             (item): item is WorkItemFormValue => Boolean(item),
           );
@@ -399,20 +425,36 @@ const BriefForm = ({
             message.error("请至少添加一个需求工作项");
             return;
           }
-          await onSubmit({
-            title: values.title.trim(), description: values.description.trim(), projectId: values.projectId,
-            ownerId: values.ownerId, creatorId: values.creatorId,
-            workItems: workItems.map(({ uiKey: _uiKey, ...item }) => {
-              void _uiKey;
-              return {
-                ...item, title: item.title.trim(), description: item.description?.trim() ?? "",
-                firstDraftAt: item.firstDraftAt?.format("YYYY-MM-DD"),
-                revisionAt: item.revisionAt?.format("YYYY-MM-DD"),
-                finalAt: item.finalAt?.format("YYYY-MM-DD"),
-                creatorId: values.creatorId,
-              };
-            }),
-          });
+          if (readingImages) { message.warning("请等待图片读取完成"); return; }
+          let images: BriefFormPayload["images"];
+          try {
+            images = await resolveImageDrafts(values.images ?? []);
+            await Promise.all(workItems.map(async (item) => {
+              item.images = await resolveImageDrafts(item.images ?? []);
+            }));
+          } catch (error) {
+            message.error(error instanceof Error ? error.message : "图片上传失败，请重试");
+            setStep(0);
+            return;
+          }
+          try {
+            await onSubmit({
+              title: values.title.trim(), description: values.description?.trim() ?? "", images, projectId: values.projectId,
+              ownerId: values.ownerId, creatorId: values.creatorId,
+              workItems: workItems.map(({ uiKey: _uiKey, ...item }) => {
+                void _uiKey;
+                return {
+                  ...item, title: item.title.trim(), description: item.description?.trim() ?? "", images: item.images ?? [],
+                  firstDraftAt: item.firstDraftAt?.format("YYYY-MM-DD"),
+                  revisionAt: item.revisionAt?.format("YYYY-MM-DD"),
+                  finalAt: item.finalAt?.format("YYYY-MM-DD"),
+                  creatorId: values.creatorId,
+                };
+              }),
+            });
+          } catch (error) {
+            message.error(error instanceof Error ? error.message : "保存需求单失败，请重试");
+          }
         })}
       >
         <Steps current={step} responsive={false} style={{ maxWidth: 760, margin: "8px auto 28px" }} items={[{ title: "需求信息" }, { title: "需求工作项" }]} />
@@ -421,8 +463,11 @@ const BriefForm = ({
           <Form.Item label="需求标题" name="title" rules={[{ required: true, whitespace: true, message: "请输入需求标题" }]}>
             <Input placeholder="请输入需求标题" />
           </Form.Item>
-          <Form.Item label="需求描述" name="description" rules={[{ required: true, whitespace: true, message: "请输入需求描述" }]}>
-            <Input.TextArea placeholder="请输入需求描述" rows={3} style={{ resize: "none" }} />
+          <Form.Item label="需求描述（可选）" name="description">
+            <Input.TextArea placeholder="输入文字需求，也可以只上传图片" rows={3} style={{ resize: "none" }} />
+          </Form.Item>
+          <Form.Item label="需求图片（可选）" name="images">
+            <ImageAttachmentPicker onReadingChange={trackImageReading} disabled={submitting} hint="可上传整理好的视觉需求图；支持选择或粘贴图片，每组最多 20 张。" />
           </Form.Item>
           <Row gutter={16}>
             <Col span={12}><Form.Item label="所属项目" name="projectId" rules={[{ required: true }]}><Select disabled options={[{ label: project.name, value: project.id }]} /></Form.Item></Col>
@@ -481,7 +526,7 @@ const BriefForm = ({
                             key: item?.uiKey ?? String(field.name),
                             label: <Space size={12} align="center" wrap><Typography.Text strong>{item?.title?.trim() || `未命名${meta.label}工作项`}</Typography.Text><Tag color={meta.color}>{meta.label}</Tag><Typography.Text type="secondary">执行人：{assigneeName || "待指派执行人"}</Typography.Text></Space>,
                             extra: <Button type="text" danger aria-label="删除工作项" icon={<DeleteOutlined />} onClick={(event) => { event.stopPropagation(); remove(field.name); }} />,
-                            children: <WorkItemFormFields fieldName={field.name} employees={employees} projectOwnerId={project.ownerId} />,
+                      children: <WorkItemFormFields fieldName={field.name} employees={employees} projectOwnerId={project.ownerId} disabled={submitting} onReadingChange={trackImageReading} />,
                           };
                         })}
                       />

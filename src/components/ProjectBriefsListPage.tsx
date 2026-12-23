@@ -137,7 +137,7 @@ export default function ProjectBriefsListPage({ mode }: { mode: "briefs" | "work
 
   const briefColumns: ProColumns<BriefRow>[] = [
     { title: "需求单名称", dataIndex: "title", width: 180, ellipsis: true, ...filterColumn(briefs, (row) => row.title), render: (_, row) => <AppLink href={`/project-briefs/${row.id}`}>{row.title}</AppLink> },
-    { title: "需求描述", dataIndex: "description", width: 200, render: (_, row) => <div style={{ width: 200, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{row.description || "-"}</div> },
+    { title: "需求内容", dataIndex: "description", width: 220, render: (_, row) => <div style={{ width: 220, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{row.description || (row.images?.length ? "图片需求" : "-")}{row.images?.length ? <div><Tag color="blue">{row.images.length} 张图片</Tag></div> : null}</div> },
     { title: "所属项目", key: "project", width: 220, ...filterColumn(briefs, (row) => row.project.name), render: (_, row) => <AppLink href={`/projects/${row.project.id}`}>{row.project.name}</AppLink> },
     // TODO: 细化需求单状态 UI 时，在列表页支持手动修改状态。
     { title: "状态", key: "status", ...filterColumn(briefs, (row) => statusLabels[row.status] ?? row.status), render: (_, row) => <Tag color={statusColors[row.status] ?? "default"}>{statusLabels[row.status] ?? row.status}</Tag> },
