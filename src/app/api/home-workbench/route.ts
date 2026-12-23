@@ -36,7 +36,16 @@ export async function GET(request: NextRequest) {
     prisma.workItem.findMany({
       where: {
         assigneeId: employeeId,
-        brief: { status: { not: "paused" }, project: { isArchived: false } },
+        brief: {
+          status: { not: "paused" },
+          project: {
+            isArchived: false,
+            OR: [
+              { statusOption: { is: null } },
+              { statusOption: { is: { value: { not: "暂停" } } } },
+            ],
+          },
+        },
         OR: [
           { status: { not: "completed" } },
           {
@@ -76,7 +85,7 @@ export async function GET(request: NextRequest) {
     }),
   ]);
   return Response.json({
-    projects: projects.map((project) => ({ ...project, personalOpenWorkItemCount: project.briefs.reduce((count, brief) => count + brief.workItems.length, 0), briefs: undefined })),
+    projects: projects.map((project) => ({ ...project, personalOpenWorkItemCount: project.statusOption?.value === "暂停" ? 0 : project.briefs.reduce((count, brief) => count + brief.workItems.length, 0), briefs: undefined })),
     workItems,
     milestones: milestones.map(({ startAt, methodOption, typeOption, ...milestone }) => ({ ...milestone, date: startAt, method: methodOption?.value ?? null, type: typeOption?.value ?? null, typeOption })),
     actualWorkEntries,
