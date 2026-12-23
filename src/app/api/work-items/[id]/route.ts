@@ -59,7 +59,7 @@ export async function PATCH(
     !["DESIGN", "COPY", "PROJECT_MANAGEMENT", "NEW_MEDIA"].includes(String(body.type)) ||
     typeof body.title !== "string" ||
     !body.title.trim() ||
-    typeof body.description !== "string" ||
+    (body.description != null && typeof body.description !== "string") ||
     typeof body.reviewerId !== "string" ||
     !body.reviewerId ||
     !isOptionalDate(body.firstDraftAt) ||
@@ -72,12 +72,9 @@ export async function PATCH(
 
   const workItem = await prisma.workItem.findUnique({
     where: { id },
-    select: { id: true, briefId: true, assigneeId: true, description: true, brief: { select: { status: true } } },
+    select: { id: true, briefId: true, assigneeId: true, brief: { select: { status: true } } },
   });
   if (!workItem) return new Response("工作项不存在", { status: 404 });
-  if (!body.description.trim() && workItem.description.trim()) {
-    return new Response("工作项描述不能为空", { status: 400 });
-  }
 
   const assigneeId =
     typeof body.assigneeId === "string" && body.assigneeId
@@ -124,7 +121,7 @@ export async function PATCH(
           sourceFilePolicy: body.sourceFilePolicy,
           status: body.status,
           title: body.title.trim(),
-          description: body.description.trim(),
+          description: typeof body.description === "string" ? body.description.trim() : "",
           reviewerId: body.reviewerId,
           assigneeId,
           firstDraftAt:

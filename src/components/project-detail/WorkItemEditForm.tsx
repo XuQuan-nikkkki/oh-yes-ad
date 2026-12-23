@@ -28,8 +28,9 @@ export type WorkItemEditPayload = {
 
 type FormValues = Omit<
   WorkItemEditPayload,
-  "firstDraftAt" | "revisionAt" | "finalAt"
+  "description" | "firstDraftAt" | "revisionAt" | "finalAt"
 > & {
+  description?: string;
   firstDraftAt?: Dayjs;
   revisionAt?: Dayjs;
   finalAt: Dayjs;
@@ -88,7 +89,7 @@ const WorkItemEditForm = ({
           onSubmit({
             ...values,
             title: values.title.trim(),
-            description: values.description.trim(),
+            description: values.description?.trim() ?? "",
             firstDraftAt: values.firstDraftAt?.format("YYYY-MM-DD"),
             revisionAt: values.revisionAt?.format("YYYY-MM-DD"),
             finalAt: values.finalAt.format("YYYY-MM-DD"),
@@ -97,7 +98,7 @@ const WorkItemEditForm = ({
       }
     >
       <div className="work-item-edit-form-scroll">
-        <WorkItemFormFields employees={employees} projectOwnerId={projectOwnerId} allowExistingEmptyDescription={Boolean(workItem && !workItem.description.trim())} />
+        <WorkItemFormFields employees={employees} projectOwnerId={projectOwnerId} />
         {workItem ? <Form.Item label="状态" name="status" rules={[{ required: true, message: "请选择工作项状态" }]}>
           <Radio.Group optionType="button" options={[
             { label: "待推进", value: "pending" },

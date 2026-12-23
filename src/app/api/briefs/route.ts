@@ -76,8 +76,7 @@ export async function POST(req: NextRequest) {
       !["DESIGN", "COPY", "PROJECT_MANAGEMENT", "NEW_MEDIA"].includes(String(item.type)) ||
       typeof item.title !== "string" ||
       !item.title.trim() ||
-      typeof item.description !== "string" ||
-      !item.description.trim() ||
+      (item.description != null && typeof item.description !== "string") ||
       typeof item.reviewerId !== "string" ||
       !item.reviewerId ||
       !isOptionalDate(item.firstDraftAt) ||
@@ -92,7 +91,7 @@ export async function POST(req: NextRequest) {
       submissionEnabled: item.submissionEnabled as boolean | undefined,
       sourceFilePolicy: item.sourceFilePolicy as WorkItemInput["sourceFilePolicy"],
       title: item.title.trim(),
-      description: item.description.trim(),
+      description: typeof item.description === "string" ? item.description.trim() : "",
       reviewerId: item.reviewerId,
       assigneeId: typeof item.assigneeId === "string" && item.assigneeId ? item.assigneeId : undefined,
       firstDraftAt: typeof item.firstDraftAt === "string" && item.firstDraftAt ? item.firstDraftAt : undefined,

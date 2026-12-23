@@ -34,8 +34,7 @@ export async function POST(
     !["DESIGN", "COPY", "PROJECT_MANAGEMENT", "NEW_MEDIA"].includes(String(body.type)) ||
     typeof body.title !== "string" ||
     !body.title.trim() ||
-    typeof body.description !== "string" ||
-    !body.description.trim() ||
+    (body.description != null && typeof body.description !== "string") ||
     typeof body.reviewerId !== "string" ||
     !body.reviewerId ||
     !isOptionalDate(body.firstDraftAt) ||
@@ -80,7 +79,7 @@ export async function POST(
         submissionEnabled: body.submissionEnabled ?? getDefaultSubmissionEnabled(body.type),
         sourceFilePolicy: body.sourceFilePolicy,
         title: body.title.trim(),
-        description: body.description.trim(),
+        description: typeof body.description === "string" ? body.description.trim() : "",
         briefId,
         reviewerId: body.reviewerId,
         assigneeId,
