@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Flex, Form } from "antd";
+import { Button, Flex, Form, Radio } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import {
   WorkItemFormFields,
@@ -13,6 +13,7 @@ import { getDefaultSubmissionEnabled } from "@/lib/work-item-defaults";
 import { useSubmitLock } from "@/hooks/useSubmitLock";
 
 export type WorkItemEditPayload = {
+  status: "pending" | "in_progress" | "paused" | "completed";
   type: WorkItemType;
   submissionEnabled: boolean;
   sourceFilePolicy: "REQUIRED" | "OPTIONAL";
@@ -60,6 +61,9 @@ const WorkItemEditForm = ({
       layout="vertical"
       className="work-item-edit-form"
       initialValues={{
+        status: (["pending", "in_progress", "paused", "completed"] as const).includes(workItem?.status as WorkItemEditPayload["status"])
+          ? workItem?.status as WorkItemEditPayload["status"]
+          : "pending",
         type: (["DESIGN", "COPY", "PROJECT_MANAGEMENT", "NEW_MEDIA"] as const).includes(workItem?.type as WorkItemType)
           ? workItem?.type as WorkItemType
           : "DESIGN",
@@ -92,7 +96,17 @@ const WorkItemEditForm = ({
         )
       }
     >
-      <div className="work-item-edit-form-scroll"><WorkItemFormFields employees={employees} projectOwnerId={projectOwnerId} /></div>
+      <div className="work-item-edit-form-scroll">
+        <WorkItemFormFields employees={employees} projectOwnerId={projectOwnerId} allowExistingEmptyDescription={Boolean(workItem && !workItem.description.trim())} />
+        {workItem ? <Form.Item label="状态" name="status" rules={[{ required: true, message: "请选择工作项状态" }]}>
+          <Radio.Group optionType="button" options={[
+            { label: "待推进", value: "pending" },
+            { label: "进行中", value: "in_progress" },
+            { label: "暂停", value: "paused" },
+            { label: "已完成", value: "completed" },
+          ]} />
+        </Form.Item> : null}
+      </div>
       <Flex className="work-item-edit-form-actions" justify="flex-end" gap={8}>
         <Button onClick={onCancel}>取消</Button>
         <Button

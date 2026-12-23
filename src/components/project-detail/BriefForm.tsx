@@ -181,10 +181,12 @@ export const WorkItemFormFields = ({
   fieldName,
   employees,
   projectOwnerId,
+  allowExistingEmptyDescription = false,
 }: {
   fieldName?: number;
   projectOwnerId?: string | null;
   employees: BriefEmployee[];
+  allowExistingEmptyDescription?: boolean;
 }) => {
   const form = Form.useFormInstance();
   const itemName = (name: string) =>
@@ -280,7 +282,7 @@ export const WorkItemFormFields = ({
         </div>
       </Col>
       <Col span={24}>
-        <Form.Item label="工作项描述" name={itemName("description")} rules={[{ required: true, whitespace: true, message: "请输入工作项描述" }]}>
+        <Form.Item label="工作项描述" name={itemName("description")} rules={allowExistingEmptyDescription ? [] : [{ required: true, whitespace: true, message: "请输入工作项描述" }]}>
           <Input.TextArea rows={3} placeholder="请输入工作要求、内容范围及验收说明" />
         </Form.Item>
       </Col>

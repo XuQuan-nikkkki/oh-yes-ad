@@ -16,6 +16,12 @@ import type { WorkItemDetail } from "@/types/brief";
 import { WorkItemAssignmentHistory } from "@/components/project-detail/WorkItemAssignmentChange";
 
 const WorkItemEditModal = dynamic(() => import("@/components/project-detail/WorkItemEditModal"));
+const statusMeta: Record<string, { label: string; color: string }> = {
+  pending: { label: "待推进", color: "default" },
+  in_progress: { label: "进行中", color: "green" },
+  paused: { label: "暂停", color: "gold" },
+  completed: { label: "已完成", color: "blue" },
+};
 
 export default function WorkItemDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -82,6 +88,7 @@ export default function WorkItemDetailPage() {
           <Space wrap>
             <span>{data.title}</span>
             <Tag color={({ DESIGN: "blue", COPY: "orange", PROJECT_MANAGEMENT: "purple", NEW_MEDIA: "cyan" } as Record<string, string>)[data.type] ?? "default"}>{({ DESIGN: "设计", COPY: "文案", PROJECT_MANAGEMENT: "项目管理", NEW_MEDIA: "新媒体" } as Record<string, string>)[data.type] ?? data.type}</Tag>
+            <Tag color={statusMeta[data.status]?.color ?? "default"}>{statusMeta[data.status]?.label ?? data.status}</Tag>
           </Space>
         }
         extra={
