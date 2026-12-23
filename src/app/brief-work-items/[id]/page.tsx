@@ -134,15 +134,6 @@ export default function WorkItemDetailPage() {
           <Descriptions.Item label="工作描述" span="filled">
             <Typography.Paragraph style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{data.description}</Typography.Paragraph>
           </Descriptions.Item>
-          {data.submissionEnabled !== false ? (<Descriptions.Item label="格式">
-            {data.formatOptions?.length ? data.formatOptions.map(({ option }) => <Tag key={option.id} color={option.color ?? undefined}>{option.value}</Tag>) : "-"}
-          </Descriptions.Item>) : null}
-          {data.submissionEnabled !== false ? (<Descriptions.Item label="类别">
-            {data.categoryOrSceneOptions?.length ? data.categoryOrSceneOptions.map(({ option }) => <Tag key={option.id} color={option.color ?? undefined}>{option.value}</Tag>) : "-"}
-          </Descriptions.Item>) : null}
-          {data.submissionEnabled !== false ? (<Descriptions.Item label="规格">
-            <span style={{ whiteSpace: "pre-wrap" }}>{data.specification || "-"}</span>
-          </Descriptions.Item>) : null}
         </Descriptions>
       </Card>
       <Card title={data.submissionEnabled === false ? "截止时间" : "交付时间"}>

@@ -25,7 +25,6 @@ import {
   Dropdown,
   Tooltip,
   Empty,
-  Flex,
   Modal,
   Space,
   Tag,
@@ -64,19 +63,12 @@ export type ProjectBriefWorkItem = {
   status: "pending" | "in_progress" | "completed" | "paused" | string;
   title: string;
   description: string;
-  specification?: string | null;
   firstDraftAt?: string | null;
   revisionAt?: string | null;
   finalAt: string;
   reviewer?: { id: string; name: string } | null;
   assignee?: { id: string; name: string } | null;
   assignmentChanges?: WorkItemAssignmentChangeItem[];
-  formatOptions?: Array<{
-    option: { id: string; value: string; color?: string | null };
-  }>;
-  categoryOrSceneOptions?: Array<{
-    option: { id: string; value: string; color?: string | null };
-  }>;
   plannedWorkEntries?: Array<{
     id: string;
     yearOption?: { id?: string; value?: string | null; color?: string | null } | null;
@@ -170,9 +162,6 @@ const WorkItemDetails = ({
 }) => {
   const [selectedTab, setActiveTab] = useState("submissions");
   const submissionEnabled = item.submissionEnabled !== false;
-  const showProperties = submissionEnabled && Boolean(
-    item.formatOptions?.length || item.categoryOrSceneOptions?.length || item.specification?.trim(),
-  );
   const activeTab = !submissionEnabled && selectedTab === "submissions" ? "planned-work" : selectedTab;
   const submissions = useWorkItemSubmissionManager({
     workItem: item,
@@ -182,7 +171,7 @@ const WorkItemDetails = ({
   });
   return (
     <>
-    <div className="brief-work-item-detail" data-has-properties={showProperties}>
+    <div className="brief-work-item-detail">
       <div className="brief-work-item-section brief-work-item-fields">
         <Typography.Text className="brief-work-item-section-title">
           工作描述
@@ -191,45 +180,6 @@ const WorkItemDetails = ({
           <Typography.Paragraph style={{ margin: 0 }}>
             {item.description}
           </Typography.Paragraph>
-        </div>
-      </div>
-      <div className="brief-work-item-section brief-work-item-properties" hidden={!showProperties}>
-        <Typography.Text className="brief-work-item-section-title">
-          工作属性
-        </Typography.Text>
-        <div className="brief-work-item-meta">
-          <div>
-            <Typography.Text type="secondary">格式</Typography.Text>
-            <Flex gap={6} align="center" wrap>
-              {item.formatOptions?.length ? (
-                item.formatOptions.map(({ option }) => (
-                  <Tag key={option.id} color={option.color ?? undefined}>
-                    {option.value}
-                  </Tag>
-                ))
-              ) : (
-                <Typography.Text>-</Typography.Text>
-              )}
-            </Flex>
-          </div>
-          <div>
-            <Typography.Text type="secondary">类别/场景</Typography.Text>
-            <Flex gap={6} align="center" wrap>
-              {item.categoryOrSceneOptions?.length ? (
-                item.categoryOrSceneOptions.map(({ option }) => (
-                  <Tag key={option.id} color={option.color ?? undefined}>
-                    {option.value}
-                  </Tag>
-                ))
-              ) : (
-                <Typography.Text>-</Typography.Text>
-              )}
-            </Flex>
-          </div>
-          <div>
-            <Typography.Text type="secondary">规格</Typography.Text>
-            <Typography.Text>{item.specification || "-"}</Typography.Text>
-          </div>
         </div>
       </div>
       <div className="brief-work-item-section brief-work-item-plan">

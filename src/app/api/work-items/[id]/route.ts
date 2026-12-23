@@ -7,23 +7,10 @@ import {
 import { prisma } from "@/lib/prisma";
 import { briefInclude, workItemInclude } from "@/lib/brief-query";
 
-const FORMAT_OPTION_FIELD = "briefWorkItem.format";
-const CATEGORY_SCENE_OPTION_FIELD = "briefWorkItem.categoryOrScene";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const parseDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
 const isOptionalDate = (value: unknown) =>
   value == null || value === "" || (typeof value === "string" && DATE_PATTERN.test(value));
-const stringArray = (value: unknown) =>
-  Array.isArray(value)
-    ? Array.from(
-        new Set(
-          value.filter(
-            (item): item is string =>
-              typeof item === "string" && item.length > 0,
-          ),
-        ),
-      )
-    : [];
 
 export async function GET(
   _req: NextRequest,
@@ -96,43 +83,13 @@ export async function PATCH(
   const employeeIds = Array.from(
     new Set([body.reviewerId, assigneeId].filter(Boolean) as string[]),
   );
-  const formatOptionIds = stringArray(body.formatOptionIds);
-  const categoryOrSceneOptionIds = stringArray(
-    body.categoryOrSceneOptionIds,
-  );
-  const optionIds = Array.from(
-    new Set([...formatOptionIds, ...categoryOrSceneOptionIds]),
-  );
-  const [employees, options] = await Promise.all([
-    prisma.employee.findMany({
-      where: { id: { in: employeeIds } },
-      select: { id: true },
-    }),
-    optionIds.length
-      ? prisma.selectOption.findMany({
-          where: { id: { in: optionIds } },
-          select: { id: true, field: true },
-        })
-      : Promise.resolve([]),
-  ]);
+  const employees = await prisma.employee.findMany({
+    where: { id: { in: employeeIds } },
+    select: { id: true },
+  });
   if (employees.length !== employeeIds.length) {
     return new Response("审核人或执行人不存在", { status: 400 });
   }
-  const optionFieldById = new Map(
-    options.map((option) => [option.id, option.field]),
-  );
-  if (
-    formatOptionIds.some(
-      (optionId) => optionFieldById.get(optionId) !== FORMAT_OPTION_FIELD,
-    ) ||
-    categoryOrSceneOptionIds.some(
-      (optionId) =>
-        optionFieldById.get(optionId) !== CATEGORY_SCENE_OPTION_FIELD,
-    )
-  ) {
-    return new Response("工作项选项无效", { status: 400 });
-  }
-
   await prisma.$transaction(async (tx) => {
     await tx.workItem.update({
       where: { id },
@@ -142,10 +99,6 @@ export async function PATCH(
         sourceFilePolicy: body.sourceFilePolicy,
         title: body.title.trim(),
         description: body.description.trim(),
-        specification:
-          typeof body.specification === "string"
-            ? body.specification.trim() || null
-            : null,
         reviewerId: body.reviewerId,
         assigneeId,
         firstDraftAt:
@@ -159,29 +112,6 @@ export async function PATCH(
         finalAt: parseDate(body.finalAt),
       },
     });
-    await tx.workItemFormatOption.deleteMany({
-      where: { workItemId: id },
-    });
-    await tx.workItemCategoryOrSceneOption.deleteMany({
-      where: { workItemId: id },
-    });
-    if (formatOptionIds.length) {
-      await tx.workItemFormatOption.createMany({
-        data: formatOptionIds.map((optionId) => ({
-          workItemId: id,
-          optionId,
-        })),
-      });
-    }
-    if (categoryOrSceneOptionIds.length) {
-      await tx.workItemCategoryOrSceneOption.createMany({
-        data: categoryOrSceneOptionIds.map((optionId) => ({
-          workItemId: id,
-          optionId,
-        })),
-      });
-    }
-
     if (workItem.assigneeId !== assigneeId) {
       if (assigneeId) {
         await tx.workItemAssignmentChange.create({

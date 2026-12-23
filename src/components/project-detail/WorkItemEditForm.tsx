@@ -20,9 +20,6 @@ export type WorkItemEditPayload = {
   description: string;
   reviewerId: string;
   assigneeId?: string;
-  formatOptionIds: string[];
-  categoryOrSceneOptionIds: string[];
-  specification?: string;
   firstDraftAt?: string;
   revisionAt?: string;
   finalAt: string;
@@ -74,13 +71,6 @@ const WorkItemEditForm = ({
           workItem?.reviewer?.id ??
           getDefaultWorkItemReviewerId(employees, (workItem?.type ?? "DESIGN") as WorkItemType, projectOwnerId),
         assigneeId: workItem?.assignee?.id,
-        formatOptionIds: workItem?.formatOptions?.map(
-          ({ option }) => option.id,
-        ),
-        categoryOrSceneOptionIds: workItem?.categoryOrSceneOptions?.map(
-          ({ option }) => option.id,
-        ),
-        specification: workItem?.specification ?? undefined,
         firstDraftAt: workItem?.firstDraftAt
           ? dayjs(workItem.firstDraftAt)
           : undefined,
@@ -95,9 +85,6 @@ const WorkItemEditForm = ({
             ...values,
             title: values.title.trim(),
             description: values.description.trim(),
-            specification: values.specification?.trim() || undefined,
-            formatOptionIds: values.formatOptionIds ?? [],
-            categoryOrSceneOptionIds: values.categoryOrSceneOptionIds ?? [],
             firstDraftAt: values.firstDraftAt?.format("YYYY-MM-DD"),
             revisionAt: values.revisionAt?.format("YYYY-MM-DD"),
             finalAt: values.finalAt.format("YYYY-MM-DD"),

@@ -8,8 +8,6 @@ import {
 import { prisma } from "@/lib/prisma";
 import { briefInclude } from "@/lib/brief-query";
 
-const FORMAT_OPTION_FIELD = "briefWorkItem.format";
-const CATEGORY_SCENE_OPTION_FIELD = "briefWorkItem.categoryOrScene";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 type WorkItemInput = {
@@ -18,20 +16,12 @@ type WorkItemInput = {
   type: "DESIGN" | "COPY" | "PROJECT_MANAGEMENT" | "NEW_MEDIA";
   title: string;
   description: string;
-  specification?: string;
   reviewerId: string;
   assigneeId?: string;
   firstDraftAt?: string;
   revisionAt?: string;
   finalAt: string;
-  formatOptionIds: string[];
-  categoryOrSceneOptionIds: string[];
 };
-
-const stringArray = (value: unknown) =>
-  Array.isArray(value)
-    ? Array.from(new Set(value.filter((item): item is string => typeof item === "string" && item.length > 0)))
-    : [];
 
 const parseDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
 const isOptionalDate = (value: unknown) =>
@@ -103,30 +93,20 @@ export async function POST(req: NextRequest) {
       sourceFilePolicy: item.sourceFilePolicy as WorkItemInput["sourceFilePolicy"],
       title: item.title.trim(),
       description: item.description.trim(),
-      specification: typeof item.specification === "string" ? item.specification.trim() || undefined : undefined,
       reviewerId: item.reviewerId,
       assigneeId: typeof item.assigneeId === "string" && item.assigneeId ? item.assigneeId : undefined,
       firstDraftAt: typeof item.firstDraftAt === "string" && item.firstDraftAt ? item.firstDraftAt : undefined,
       revisionAt: typeof item.revisionAt === "string" && item.revisionAt ? item.revisionAt : undefined,
       finalAt: item.finalAt,
-      formatOptionIds: stringArray(item.formatOptionIds),
-      categoryOrSceneOptionIds: stringArray(item.categoryOrSceneOptionIds),
     });
   }
 
-  const optionIds = Array.from(new Set(workItems.flatMap((item) => [
-    ...item.formatOptionIds,
-    ...item.categoryOrSceneOptionIds,
-  ])));
-  const [project, employees, options] = await Promise.all([
+  const [project, employees] = await Promise.all([
     prisma.project.findUnique({ where: { id: body.projectId }, select: { id: true } }),
     prisma.employee.findMany({
       where: { id: { in: Array.from(new Set([body.ownerId, ...workItems.flatMap((item) => [item.reviewerId, item.assigneeId].filter(Boolean) as string[])])) } },
       select: { id: true },
     }),
-    optionIds.length
-      ? prisma.selectOption.findMany({ where: { id: { in: optionIds } }, select: { id: true, field: true } })
-      : Promise.resolve([]),
   ]);
   if (!project) return new Response("项目不存在", { status: 400 });
 
@@ -134,14 +114,6 @@ export async function POST(req: NextRequest) {
   if (employees.length !== requiredEmployeeIds.size) {
     return new Response("负责人、审核人或执行人不存在", { status: 400 });
   }
-  const optionFieldById = new Map(options.map((option) => [option.id, option.field]));
-  if (workItems.some((item) =>
-    item.formatOptionIds.some((id) => optionFieldById.get(id) !== FORMAT_OPTION_FIELD) ||
-    item.categoryOrSceneOptionIds.some((id) => optionFieldById.get(id) !== CATEGORY_SCENE_OPTION_FIELD)
-  )) {
-    return new Response("工作项选项无效", { status: 400 });
-  }
-
   const creatorId = auth.employee.id;
   const status = workItems.every((item) => Boolean(item.assigneeId))
     ? "in_progress"
@@ -161,15 +133,12 @@ export async function POST(req: NextRequest) {
           sourceFilePolicy: item.sourceFilePolicy,
           title: item.title,
           description: item.description,
-          specification: item.specification,
           reviewerId: item.reviewerId,
           assigneeId: item.assigneeId,
           creatorId,
           firstDraftAt: item.firstDraftAt ? parseDate(item.firstDraftAt) : null,
           revisionAt: item.revisionAt ? parseDate(item.revisionAt) : null,
           finalAt: parseDate(item.finalAt),
-          formatOptions: { create: item.formatOptionIds.map((optionId) => ({ optionId })) },
-          categoryOrSceneOptions: { create: item.categoryOrSceneOptionIds.map((optionId) => ({ optionId })) },
           assignmentChanges: item.assigneeId
             ? { create: { toAssigneeId: item.assigneeId, changedById: creatorId } }
             : undefined,

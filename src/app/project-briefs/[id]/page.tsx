@@ -274,19 +274,6 @@ export default function BriefDetailPage() {
                 {activeWorkItem.description || "-"}
               </Typography.Paragraph>
             </Descriptions.Item>
-            {activeWorkItem.submissionEnabled !== false ? (<Descriptions.Item label="格式">
-              {activeWorkItem.formatOptions?.length
-                ? activeWorkItem.formatOptions.map(({ option }) => <Tag key={option.id} color={option.color ?? undefined}>{option.value}</Tag>)
-                : "-"}
-            </Descriptions.Item>) : null}
-            {activeWorkItem.submissionEnabled !== false ? (<Descriptions.Item label="类别">
-              {activeWorkItem.categoryOrSceneOptions?.length
-                ? activeWorkItem.categoryOrSceneOptions.map(({ option }) => <Tag key={option.id} color={option.color ?? undefined}>{option.value}</Tag>)
-                : "-"}
-            </Descriptions.Item>) : null}
-            {activeWorkItem.submissionEnabled !== false ? (<Descriptions.Item label="规格">
-              <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{activeWorkItem.specification || "-"}</span>
-            </Descriptions.Item>) : null}
           </Descriptions>
           <Descriptions column={3} size="small" style={{ marginTop: 24 }}>
             <Descriptions.Item label="审核人">

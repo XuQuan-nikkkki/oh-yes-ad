@@ -111,8 +111,6 @@ model SelectOption {
   plannedWorkEntriesByWeekNumber              PlannedWorkEntry[]                           @relation("PlannedWorkEntryWeekNumber")
   projectReceivableNodesByStage               ProjectReceivableNode[]                      @relation("ProjectReceivableNodeStage")
   projectPayableNodesByStage                  ProjectPayableNode[]                         @relation("ProjectPayableNodeStage")
-  workItemFormatOptions                    WorkItemFormatOption[]
-  workItemCategoryOrSceneOptions           WorkItemCategoryOrSceneOption[]
 
   @@unique([field, value])
   @@index([field, order])
@@ -928,7 +926,6 @@ model WorkItem {
   status        String  @default("pending")
   title         String
   description   String
-  specification String?
 
   firstDraftAt DateTime? @db.Date
   revisionAt   DateTime? @db.Date
@@ -946,8 +943,6 @@ model WorkItem {
   creatorId String
   creator   Employee @relation("WorkItemCreator", fields: [creatorId], references: [id])
 
-  formatOptions          WorkItemFormatOption[]
-  categoryOrSceneOptions WorkItemCategoryOrSceneOption[]
   assignmentChanges      WorkItemAssignmentChange[]
   plannedWorkEntries     PlannedWorkEntry[]
   submissions            WorkItemSubmission[]
@@ -1097,28 +1092,6 @@ model WorkItemAdjustmentCheck {
   @@unique([submissionId, adjustmentItemId])
   @@index([adjustmentItemId])
   @@index([checkedById])
-}
-
-model WorkItemFormatOption {
-  workItemId String
-  workItem   WorkItem @relation(fields: [workItemId], references: [id], onDelete: Cascade)
-
-  optionId String
-  option   SelectOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
-
-  @@id([workItemId, optionId])
-  @@index([optionId])
-}
-
-model WorkItemCategoryOrSceneOption {
-  workItemId String
-  workItem   WorkItem @relation(fields: [workItemId], references: [id], onDelete: Cascade)
-
-  optionId String
-  option   SelectOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
-
-  @@id([workItemId, optionId])
-  @@index([optionId])
 }
 
 model WorkItemAssignmentChange {

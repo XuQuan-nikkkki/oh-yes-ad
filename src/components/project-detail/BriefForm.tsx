@@ -3,17 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import {
-  Button, Col, ColorPicker, ConfigProvider, Collapse, DatePicker, Divider, Empty, Flex, Form, Input, Radio, Row,
+  Button, Col, ConfigProvider, Collapse, DatePicker, Empty, Flex, Form, Input, Radio, Row,
   Select, Space, Steps, Tag, Typography, message,
 } from "antd";
-import type { SelectProps } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import zhCN from "antd/locale/zh_CN";
 import { useSubmitLock } from "@/hooks/useSubmitLock";
-import { useSelectOptionsStore } from "@/stores/selectOptionsStore";
 import { getDefaultSubmissionEnabled } from "@/lib/work-item-defaults";
 import { DEFAULT_COPY_REVIEWER_NAME } from "@/lib/work-item-reviewers";
-import { DEFAULT_COLOR } from "@/lib/constants";
 
 export type WorkItemType = "DESIGN" | "COPY" | "PROJECT_MANAGEMENT" | "NEW_MEDIA";
 
@@ -24,9 +21,6 @@ export type BriefWorkItemPayload = {
   sourceFilePolicy: "REQUIRED" | "OPTIONAL";
   title: string;
   description: string;
-  formatOptionIds?: string[];
-  categoryOrSceneOptionIds?: string[];
-  specification?: string;
   reviewerId?: string;
   assigneeId?: string;
   firstDraftAt?: string;
@@ -88,14 +82,11 @@ type Props = {
       sourceFilePolicy?: "REQUIRED" | "OPTIONAL";
       title: string;
       description: string;
-      specification?: string | null;
       reviewer?: { id: string } | null;
       assignee?: { id: string } | null;
       firstDraftAt?: string | null;
       revisionAt?: string | null;
       finalAt: string;
-      formatOptions?: Array<{ option: { id: string } }>;
-      categoryOrSceneOptions?: Array<{ option: { id: string } }>;
     }>;
   };
   employees?: BriefEmployee[];
@@ -107,136 +98,6 @@ const typeMeta: Record<WorkItemType, { label: string; color: string; reviewerLab
   COPY: { label: "文案", color: "orange", reviewerLabel: "文案审核人" },
   PROJECT_MANAGEMENT: { label: "项目管理", color: "purple", reviewerLabel: "项目管理审核人" },
   NEW_MEDIA: { label: "新媒体", color: "cyan", reviewerLabel: "新媒体审核人" },
-};
-
-export const FORMAT_OPTION_FIELD = "briefWorkItem.format";
-export const CATEGORY_SCENE_OPTION_FIELD = "briefWorkItem.categoryOrScene";
-
-export const MultipleOptionSelect = ({
-  field,
-  placeholder,
-  value = [],
-  onChange,
-}: {
-  field: string;
-  placeholder: string;
-  value?: string[];
-  onChange?: (value: string[]) => void;
-}) => {
-  const [searchText, setSearchText] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [newOptionColor, setNewOptionColor] = useState(DEFAULT_COLOR);
-  const [selectOpen, setSelectOpen] = useState(false);
-  const [colorPickerOpen, setColorPickerOpen] = useState(false);
-  const optionsByField = useSelectOptionsStore((state) => state.optionsByField);
-  const fetchAllOptions = useSelectOptionsStore((state) => state.fetchAllOptions);
-  const options = optionsByField[field] ?? [];
-  const keyword = searchText.trim();
-  const hasExactMatch = options.some(
-    (option) =>
-      typeof option.value === "string" &&
-      option.value.trim().toLowerCase() === keyword.toLowerCase(),
-  );
-
-  const createOption = async () => {
-    if (!keyword || hasExactMatch || creating) return;
-    setCreating(true);
-    try {
-      const response = await fetch("/api/select-options", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ field, value: keyword, color: newOptionColor }),
-      });
-      if (!response.ok) throw new Error("新增选项失败");
-      const created = (await response.json()) as { id: string };
-      await fetchAllOptions(true);
-      onChange?.(Array.from(new Set([...value, created.id])));
-      setSearchText("");
-      setNewOptionColor(DEFAULT_COLOR);
-      setSelectOpen(true);
-    } catch (error) {
-      message.error(error instanceof Error ? error.message : "新增选项失败");
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  return (
-    <Select
-      mode="multiple"
-      open={selectOpen}
-      onOpenChange={(open) => {
-        if (!open && colorPickerOpen) return;
-        setSelectOpen(open);
-      }}
-      allowClear
-      showSearch
-      searchValue={searchText}
-      optionFilterProp="label"
-      placeholder={placeholder}
-      value={value}
-      onChange={onChange}
-      onSearch={setSearchText}
-      onSelect={() => setSearchText("")}
-      options={options.map((option) => ({
-        label: option.value,
-        value: option.id,
-        color: option.color ?? DEFAULT_COLOR,
-      }))}
-      optionRender={(option) => {
-        const data = option.data as { label?: string; color?: string };
-        return <Tag color={data.color}>{String(data.label ?? "")}</Tag>;
-      }}
-      tagRender={(props: Parameters<NonNullable<SelectProps["tagRender"]>>[0]) => {
-        const option = options.find((item) => item.id === String(props.value));
-        return (
-          <Tag
-            color={option?.color ?? DEFAULT_COLOR}
-            closable={props.closable}
-            onClose={props.onClose}
-            style={{ marginInlineEnd: 4, borderRadius: 6 }}
-          >
-            {option?.value ?? props.label}
-          </Tag>
-        );
-      }}
-      popupRender={(menu) => (
-        <>
-          {menu}
-          <Divider style={{ margin: "8px 0" }} />
-          <Flex
-            align="center"
-            justify="space-between"
-            gap={8}
-            style={{ padding: "0 8px 8px" }}
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            <Button
-              type="link"
-              loading={creating}
-              disabled={!keyword || hasExactMatch}
-              style={{ padding: 0 }}
-              onClick={() => void createOption()}
-            >
-              {!keyword || hasExactMatch ? "新增" : `新增: ${keyword}`}
-            </Button>
-            <ColorPicker
-              value={newOptionColor}
-              size="small"
-              format="hex"
-              disabledAlpha
-              open={colorPickerOpen}
-              onOpenChange={setColorPickerOpen}
-              disabled={!keyword || hasExactMatch || creating}
-              onChangeComplete={(color) =>
-                setNewOptionColor(color.toHexString())
-              }
-            />
-          </Flex>
-        </>
-      )}
-    />
-  );
 };
 
 const buildFunctionGroupedOptions = (
@@ -397,43 +258,30 @@ export const WorkItemFormFields = ({
       <Col span={24}>
         <div className="work-item-requirements-heading">
           <Typography.Text className="brief-work-item-form-section-title">工作要求</Typography.Text>
-          <div className="work-item-submission-toggle">
-            <span>是否有提交内容</span>
-            <Form.Item name={itemName("submissionEnabled")} noStyle>
-              <Radio.Group aria-label="是否有提交内容" optionType="button" options={[
-                { label: "有", value: true }, { label: "无", value: false },
-              ]} />
-            </Form.Item>
+          <div className="work-item-requirements-controls">
+            <div className="work-item-submission-toggle">
+              <span>是否有提交内容：</span>
+              <Form.Item name={itemName("submissionEnabled")} noStyle>
+                <Radio.Group aria-label="是否有提交内容" optionType="button" options={[
+                  { label: "有", value: true }, { label: "无", value: false },
+                ]} />
+              </Form.Item>
+            </div>
+            <div className="work-item-source-file-toggle" hidden={!submissionEnabled}>
+              <span>源文件需提交：</span>
+              <Form.Item name={itemName("sourceFilePolicy")} noStyle rules={[{ required: true, message: "请选择源文件要求" }]}>
+                <Radio.Group aria-label="源文件需提交" className="brief-source-file-policy-radio" optionType="button" buttonStyle="outline" options={[
+                  { label: "是", value: "REQUIRED" },
+                  { label: "否", value: "OPTIONAL" },
+                ]} />
+              </Form.Item>
+            </div>
           </div>
         </div>
       </Col>
       <Col span={24}>
         <Form.Item label="工作项描述" name={itemName("description")} rules={[{ required: true, whitespace: true, message: "请输入工作项描述" }]}>
           <Input.TextArea rows={3} placeholder="请输入工作要求、内容范围及验收说明" />
-        </Form.Item>
-      </Col>
-      <Col span={24} hidden={!submissionEnabled}>
-        <Typography.Text className="brief-work-item-form-section-title">工作项属性</Typography.Text>
-      </Col>
-      <Col xs={24} md={6} hidden={!submissionEnabled}>
-        <Form.Item label="格式" name={itemName("formatOptionIds")}>
-          <MultipleOptionSelect field={FORMAT_OPTION_FIELD} placeholder="请选择格式" />
-        </Form.Item>
-      </Col>
-      <Col xs={24} md={6} hidden={!submissionEnabled}>
-        <Form.Item label="类别/场景" name={itemName("categoryOrSceneOptionIds")}>
-          <MultipleOptionSelect field={CATEGORY_SCENE_OPTION_FIELD} placeholder="请选择类别或场景" />
-        </Form.Item>
-      </Col>
-      <Col xs={24} md={6} hidden={!submissionEnabled}>
-        <Form.Item label="规格" name={itemName("specification")}><Input placeholder="如：1920 × 1080 px" /></Form.Item>
-      </Col>
-      <Col xs={24} md={6} hidden={!submissionEnabled}>
-        <Form.Item label="源文件" name={itemName("sourceFilePolicy")} rules={[{ required: true, message: "请选择源文件要求" }]}>
-          <Radio.Group className="brief-source-file-policy-radio" optionType="button" buttonStyle="outline" options={[
-            { label: "必须提交", value: "REQUIRED" },
-            { label: "无需提交", value: "OPTIONAL" },
-          ]} />
         </Form.Item>
       </Col>
       <Col span={24}>
@@ -509,13 +357,8 @@ const BriefForm = ({
         : "DESIGN",
       title: item.title,
       description: item.description,
-      specification: item.specification ?? undefined,
       reviewerId: item.reviewer?.id,
       assigneeId: item.assignee?.id,
-      formatOptionIds: item.formatOptions?.map(({ option }) => option.id),
-      categoryOrSceneOptionIds: item.categoryOrSceneOptions?.map(
-        ({ option }) => option.id,
-      ),
       firstDraftAt: item.firstDraftAt ? dayjs(item.firstDraftAt) : undefined,
       revisionAt: item.revisionAt ? dayjs(item.revisionAt) : undefined,
       finalAt: dayjs(item.finalAt),
@@ -562,10 +405,6 @@ const BriefForm = ({
               void _uiKey;
               return {
                 ...item, title: item.title.trim(), description: item.description.trim(),
-                formatOptionIds: item.formatOptionIds?.filter(Boolean),
-                categoryOrSceneOptionIds:
-                  item.categoryOrSceneOptionIds?.filter(Boolean),
-                specification: item.specification?.trim() || undefined,
                 firstDraftAt: item.firstDraftAt?.format("YYYY-MM-DD"),
                 revisionAt: item.revisionAt?.format("YYYY-MM-DD"),
                 finalAt: item.finalAt?.format("YYYY-MM-DD"),

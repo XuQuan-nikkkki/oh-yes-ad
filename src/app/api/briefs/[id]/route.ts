@@ -8,8 +8,6 @@ import {
 import { prisma } from "@/lib/prisma";
 import { briefInclude } from "@/lib/brief-query";
 
-const FORMAT_OPTION_FIELD = "briefWorkItem.format";
-const CATEGORY_SCENE_OPTION_FIELD = "briefWorkItem.categoryOrScene";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 type WorkItemInput = {
@@ -19,27 +17,12 @@ type WorkItemInput = {
   type: "DESIGN" | "COPY" | "PROJECT_MANAGEMENT" | "NEW_MEDIA";
   title: string;
   description: string;
-  specification?: string;
   reviewerId: string;
   assigneeId?: string;
   firstDraftAt?: string;
   revisionAt?: string;
   finalAt: string;
-  formatOptionIds: string[];
-  categoryOrSceneOptionIds: string[];
 };
-
-const stringArray = (value: unknown) =>
-  Array.isArray(value)
-    ? Array.from(
-        new Set(
-          value.filter(
-            (item): item is string =>
-              typeof item === "string" && item.length > 0,
-          ),
-        ),
-      )
-    : [];
 
 const parseDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
 const isOptionalDate = (value: unknown) =>
@@ -120,10 +103,6 @@ export async function PATCH(
       sourceFilePolicy: item.sourceFilePolicy as WorkItemInput["sourceFilePolicy"],
       title: item.title.trim(),
       description: item.description.trim(),
-      specification:
-        typeof item.specification === "string"
-          ? item.specification.trim() || undefined
-          : undefined,
       reviewerId: item.reviewerId,
       assigneeId:
         typeof item.assigneeId === "string" && item.assigneeId
@@ -132,8 +111,6 @@ export async function PATCH(
       firstDraftAt: typeof item.firstDraftAt === "string" && item.firstDraftAt ? item.firstDraftAt : undefined,
       revisionAt: typeof item.revisionAt === "string" && item.revisionAt ? item.revisionAt : undefined,
       finalAt: item.finalAt,
-      formatOptionIds: stringArray(item.formatOptionIds),
-      categoryOrSceneOptionIds: stringArray(item.categoryOrSceneOptionIds),
     });
   }
 
@@ -161,14 +138,6 @@ export async function PATCH(
     return new Response("工作项不属于当前需求单", { status: 400 });
   }
 
-  const optionIds = Array.from(
-    new Set(
-      workItems.flatMap((item) => [
-        ...item.formatOptionIds,
-        ...item.categoryOrSceneOptionIds,
-      ]),
-    ),
-  );
   const employeeIds = Array.from(
     new Set([
       body.ownerId,
@@ -177,40 +146,13 @@ export async function PATCH(
       ),
     ]),
   );
-  const [employees, options] = await Promise.all([
-    prisma.employee.findMany({
-      where: { id: { in: employeeIds } },
-      select: { id: true },
-    }),
-    optionIds.length
-      ? prisma.selectOption.findMany({
-          where: { id: { in: optionIds } },
-          select: { id: true, field: true },
-        })
-      : Promise.resolve([]),
-  ]);
+  const employees = await prisma.employee.findMany({
+    where: { id: { in: employeeIds } },
+    select: { id: true },
+  });
   if (employees.length !== employeeIds.length) {
     return new Response("负责人、审核人或执行人不存在", { status: 400 });
   }
-  const optionFieldById = new Map(
-    options.map((option) => [option.id, option.field]),
-  );
-  if (
-    workItems.some(
-      (item) =>
-        item.formatOptionIds.some(
-          (optionId) =>
-            optionFieldById.get(optionId) !== FORMAT_OPTION_FIELD,
-        ) ||
-        item.categoryOrSceneOptionIds.some(
-          (optionId) =>
-            optionFieldById.get(optionId) !== CATEGORY_SCENE_OPTION_FIELD,
-        ),
-    )
-  ) {
-    return new Response("工作项选项无效", { status: 400 });
-  }
-
   const keepIds = new Set(submittedIds);
   const deleteIds = brief.workItems
     .map((item) => item.id)
@@ -240,7 +182,6 @@ export async function PATCH(
         sourceFilePolicy: item.sourceFilePolicy,
         title: item.title,
         description: item.description,
-        specification: item.specification,
         reviewerId: item.reviewerId,
         assigneeId: item.assigneeId,
         firstDraftAt: item.firstDraftAt ? parseDate(item.firstDraftAt) : null,
@@ -251,33 +192,6 @@ export async function PATCH(
       if (item.id) {
         const previous = existingById.get(item.id);
         await tx.workItem.update({ where: { id: item.id }, data });
-        await Promise.all([
-          tx.workItemFormatOption.deleteMany({
-            where: { workItemId: item.id },
-          }),
-          tx.workItemCategoryOrSceneOption.deleteMany({
-            where: { workItemId: item.id },
-          }),
-        ]);
-        await Promise.all([
-          item.formatOptionIds.length
-            ? tx.workItemFormatOption.createMany({
-                data: item.formatOptionIds.map((optionId) => ({
-                  workItemId: item.id!,
-                  optionId,
-                })),
-              })
-            : Promise.resolve(),
-          item.categoryOrSceneOptionIds.length
-            ? tx.workItemCategoryOrSceneOption.createMany({
-                data: item.categoryOrSceneOptionIds.map((optionId) => ({
-                  workItemId: item.id!,
-                  optionId,
-                })),
-              })
-            : Promise.resolve(),
-        ]);
-
         if (previous?.assigneeId !== item.assigneeId) {
           if (item.assigneeId) {
             await tx.workItemAssignmentChange.create({
@@ -296,14 +210,6 @@ export async function PATCH(
             ...data,
             briefId: id,
             creatorId: auth.employee.id,
-            formatOptions: {
-              create: item.formatOptionIds.map((optionId) => ({ optionId })),
-            },
-            categoryOrSceneOptions: {
-              create: item.categoryOrSceneOptionIds.map((optionId) => ({
-                optionId,
-              })),
-            },
             assignmentChanges: item.assigneeId
               ? {
                   create: {

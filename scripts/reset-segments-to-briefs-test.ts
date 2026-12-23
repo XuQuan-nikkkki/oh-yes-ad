@@ -58,8 +58,6 @@ const main = async () => {
       ON DELETE RESTRICT ON UPDATE CASCADE
     `);
 
-    await tx.$executeRawUnsafe('DROP TABLE IF EXISTS "WorkItemFormatOption" CASCADE');
-    await tx.$executeRawUnsafe('DROP TABLE IF EXISTS "WorkItemCategoryOrSceneOption" CASCADE');
     await tx.$executeRawUnsafe('DROP TABLE IF EXISTS "WorkItemAssignmentHistory" CASCADE');
     await tx.$executeRawUnsafe('DROP TABLE IF EXISTS "WorkItem" CASCADE');
     await tx.$executeRawUnsafe('DROP TABLE IF EXISTS "Brief" CASCADE');

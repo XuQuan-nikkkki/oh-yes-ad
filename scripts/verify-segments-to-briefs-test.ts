@@ -118,8 +118,6 @@ const main = async () => {
              OR (d.id IS NULL AND work."workItemId" IS NOT NULL)
         ) AS work_entry_link_mismatches,
         (SELECT COUNT(*) FROM "WorkItemAssignmentHistory") AS assignment_histories,
-        (SELECT COUNT(*) FROM "WorkItemFormatOption") AS format_options,
-        (SELECT COUNT(*) FROM "WorkItemCategoryOrSceneOption") AS category_options,
         (SELECT COUNT(*) FROM "Brief" b WHERE NOT EXISTS (
           SELECT 1 FROM "WorkItem" d WHERE d."briefId" = b.id
         )) AS empty_briefs,

@@ -155,9 +155,6 @@ export default function ProjectBriefsListPage({ mode }: { mode: "briefs" | "work
     { title: "所属需求单", key: "brief", width: 180, ...filterColumn(workItems, (row) => row.brief.title), render: (_, row) => <AppLink href={`/project-briefs/${row.brief.id}`}>{row.brief.title}</AppLink> },
     { title: "审核人", key: "reviewer", ...filterColumn(workItems, (row) => row.reviewer?.name ?? ""), render: (_, row) => row.reviewer?.name ?? "-" },
     { title: "执行人", key: "assignee", ...filterColumn(workItems, (row) => row.assignee?.name ?? "待指派执行人"), render: (_, row) => row.assignee?.name ?? <Tag color="orange">待指派执行人</Tag> },
-    { title: "格式", key: "formatOptions", width: 180, render: (_, row) => row.formatOptions?.length ? row.formatOptions.map(({ option }) => <Tag key={option.id} color={option.color ?? undefined}>{option.value}</Tag>) : "-" },
-    { title: "类别/场景", key: "categoryOrSceneOptions", width: 200, render: (_, row) => row.categoryOrSceneOptions?.length ? row.categoryOrSceneOptions.map(({ option }) => <Tag key={option.id} color={option.color ?? undefined}>{option.value}</Tag>) : "-" },
-    { title: "规格", dataIndex: "specification", width: 180, ellipsis: true, render: (_, row) => row.specification || "-" },
     ...([['firstDraftAt', '初稿日期'], ['revisionAt', '修改日期'], ['finalAt', '定稿日期']] as const).map(([key, title]): ProColumns<WorkItemRow> => ({
       title, dataIndex: key, width: 120,
       sorter: (a, b) => (a[key] ?? "").localeCompare(b[key] ?? ""),
@@ -194,9 +191,6 @@ export default function ProjectBriefsListPage({ mode }: { mode: "briefs" | "work
           columns={workItemColumns}
           columnsState={{
             defaultValue: {
-              formatOptions: { show: false },
-              categoryOrSceneOptions: { show: false },
-              specification: { show: false },
               firstDraftAt: { show: false },
               revisionAt: { show: false },
               finalAt: { show: false },

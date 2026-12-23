@@ -334,16 +334,9 @@ a {
 
 .brief-work-item-detail {
   display: grid;
-  grid-template-columns:
-    minmax(0, 0.75fr)
-    minmax(0, 1.2fr)
-    minmax(0, 1.35fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   padding: 0 20px 0 44px;
-}
-
-.brief-work-item-detail[data-has-properties="false"] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .brief-work-item-section {
@@ -371,19 +364,6 @@ a {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.brief-work-item-meta {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.brief-work-item-meta > div {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 7px;
 }
 
 .brief-work-item-dates {
@@ -431,8 +411,7 @@ a {
     justify-content: flex-end;
   }
 
-  .brief-work-item-detail,
-  .brief-work-item-detail[data-has-properties="false"] {
+  .brief-work-item-detail {
     grid-template-columns: minmax(0, 1fr);
     padding-inline: 20px;
   }
@@ -927,8 +906,11 @@ a {
 .work-item-edit-form-actions { flex-shrink: 0; }
 .work-item-requirements-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 16px; }
 .work-item-requirements-heading .brief-work-item-form-section-title { margin: 0 !important; }
-.work-item-submission-toggle { display: flex; align-items: center; gap: 12px; }
-.brief-work-item-form-fields > [hidden], .brief-work-item-properties[hidden] { display: none !important; }
+.work-item-requirements-controls { display: flex; align-items: center; justify-content: flex-end; gap: 12px 48px; flex-wrap: wrap; }
+.work-item-submission-toggle, .work-item-source-file-toggle { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.work-item-source-file-toggle[hidden] { display: none; }
+.work-item-source-file-toggle .brief-source-file-policy-radio { width: auto; }
+.brief-work-item-form-fields > [hidden] { display: none !important; }
 
 /* 折叠需求单标题栏：优先保留标题及常用操作。 */
 .brief-display-card > .ant-collapse-item > .ant-collapse-header { flex-wrap: nowrap; gap: 12px; }

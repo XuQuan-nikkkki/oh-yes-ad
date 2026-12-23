@@ -758,7 +758,6 @@ const projectDetailInclude = {
           sourceFilePolicy: true,
           title: true,
           description: true,
-          specification: true,
           firstDraftAt: true,
           revisionAt: true,
           finalAt: true,
@@ -774,12 +773,6 @@ const projectDetailInclude = {
               changedAt: true,
             },
             orderBy: { changedAt: "asc" as const },
-          },
-          formatOptions: {
-            select: { option: { select: { id: true, value: true, color: true } } },
-          },
-          categoryOrSceneOptions: {
-            select: { option: { select: { id: true, value: true, color: true } } },
           },
           plannedWorkEntries: {
             select: {

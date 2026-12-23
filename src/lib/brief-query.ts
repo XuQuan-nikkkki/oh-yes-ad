@@ -7,8 +7,6 @@ export const workItemInclude = {
   reviewer: { select: personSelect },
   assignee: { select: personSelect },
   creator: { select: personSelect },
-  formatOptions: { select: { option: { select: optionSelect } } },
-  categoryOrSceneOptions: { select: { option: { select: optionSelect } } },
   assignmentChanges: {
     select: {
       id: true,
