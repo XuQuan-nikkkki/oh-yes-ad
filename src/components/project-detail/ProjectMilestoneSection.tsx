@@ -45,6 +45,15 @@ const ProjectMilestoneSection = ({
   const [gridColumnCount, setGridColumnCount] = useState(1);
   const gridContainerRef = useRef<HTMLDivElement | null>(null);
   const effectiveGridColumns = Math.max(1, gridColumns ?? gridColumnCount);
+  const visibleMilestones = (milestones ?? [])
+    .filter((milestone) => {
+      if (!filterTodayAndFuture) return true;
+      if (!milestone.date) return false;
+      return !dayjs(milestone.date)
+        .startOf("day")
+        .isBefore(dayjs().startOf("day"), "day");
+    })
+    .sort((a, b) => dayjs(a.date).valueOf() - dayjs(b.date).valueOf());
 
   useEffect(() => {
     if (layout !== "grid" || gridColumns) {
@@ -75,7 +84,7 @@ const ProjectMilestoneSection = ({
     return () => {
       observer.disconnect();
     };
-  }, [gridColumns, gridMinWidth, layout]);
+  }, [gridColumns, gridMinWidth, layout, visibleMilestones.length]);
 
   useEffect(() => {
     if (layout !== "masonry") return;
@@ -97,16 +106,6 @@ const ProjectMilestoneSection = ({
       window.removeEventListener("resize", updateColumnCount);
     };
   }, [layout]);
-
-  const visibleMilestones = (milestones ?? [])
-    .filter((milestone) => {
-      if (!filterTodayAndFuture) return true;
-      if (!milestone.date) return false;
-      return !dayjs(milestone.date)
-        .startOf("day")
-        .isBefore(dayjs().startOf("day"), "day");
-    })
-    .sort((a, b) => dayjs(a.date).valueOf() - dayjs(b.date).valueOf());
 
   const masonryColumns = useMemo(() => {
     const count = Math.max(1, masonryColumnCount);
