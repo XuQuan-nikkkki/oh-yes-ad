@@ -30,13 +30,13 @@ export async function GET(request: NextRequest) {
           { briefs: { some: { workItems: { some: { assigneeId: employeeId } } } } },
         ],
       },
-      select: { id: true, name: true, ownerId: true, statusOption: { select: { value: true, color: true } }, briefs: { select: { workItems: { where: { assigneeId: employeeId, status: { not: "completed" } }, select: { id: true } } } } },
+      select: { id: true, name: true, ownerId: true, statusOption: { select: { value: true, color: true } }, briefs: { where: { status: { not: "paused" } }, select: { workItems: { where: { assigneeId: employeeId, status: { not: "completed" } }, select: { id: true } } } } },
       orderBy: { name: "asc" },
     }),
     prisma.workItem.findMany({
       where: {
         assigneeId: employeeId,
-        brief: { project: { isArchived: false } },
+        brief: { status: { not: "paused" }, project: { isArchived: false } },
         OR: [
           { status: { not: "completed" } },
           {
